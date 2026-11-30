@@ -3,16 +3,16 @@
 [![CI](https://github.com/cachix/cachix-action/workflows/cachix-action%20test/badge.svg)](https://github.com/cachix/cachix-action/actions)
 
 Nix enables Continuous Integration (CI) to build and cache developer environments for every project and branch using binary caches.
-With [Cachix](https://cachix.org), you can significantly reduce build times by ensuring packages are built only once and shared across all developers and CI runs.
+With [Cachix](https://cachix.org), you can reduce build times by ensuring packages are built only once and shared across all developers and CI runs.
 
-After each job, newly built packages are pushed to your binary cache.
-Before each job, packages to be built are first downloaded (if they exist) from your binary cache.
+Newly built packages are pushed to your binary cache.
+Before each job, existing packages are download from your binary cache instead of being re-built from source.
 
 ## Tutorial
 
 Follow the long-form tutorial on [Continuous Integration with GitHub Actions](https://nix.dev/tutorials/nixos/continuous-integration-github-actions) from [nix.dev](https://nix.dev/).
 
-## Examples
+## Usage
 
 ### Read-only cache
 
@@ -22,7 +22,7 @@ Follow the long-form tutorial on [Continuous Integration with GitHub Actions](ht
     name: mycache
 ```
 
-### Write cache with auth token
+### Push to a cache with an auth token
 
 ```yaml
 - uses: cachix/cachix-action@v17
@@ -31,7 +31,7 @@ Follow the long-form tutorial on [Continuous Integration with GitHub Actions](ht
     authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 ```
 
-### Write cache with signing key
+### Push to a cache with a signing key
 
 ```yaml
 - uses: cachix/cachix-action@v17
@@ -72,22 +72,58 @@ Follow the long-form tutorial on [Continuous Integration with GitHub Actions](ht
 | ----------------------- | ------------------------------------------------------------------------------------------------------- | -------- | ------- |
 | `skipAddingSubstituter` | Set to `true` to skip adding the cache as a Nix substituter                                             |          | `false` |
 | `cachixArgs`            | Additional command-line arguments to pass to Cachix commands. Defaults to `-j8` for parallel processing |          |         |
+| `cachixVersion`         | Version of the Cachix CLI to install. Defaults to the pinned version                                    |          |         |
 | `cachixBin`             | Custom path to the Cachix binary if not using the default installation                                  |          |         |
 | `installCommand`        | Custom command to install Cachix instead of the default installation method                             |          |         |
 
 ### Cachix CLI version
 
-The action installs Cachix 1.15.0 by default. On Intel macOS (`x86_64-darwin`), it installs Cachix 1.11.1, the last release with a prebuilt binary for that platform.
-
-The action installs Cachix only when `cachixBin` is unset and it cannot find `cachix` on `PATH`.
-To select a binary you already installed, set `cachixBin` to its path.
-To install a different version, use `installCommand` with a versioned installer URL.
+By default, the action installs the Cachix CLI version pinned in [cachix-version.json](./cachix-version.json).
 
 ```yaml
 - uses: cachix/cachix-action@v17
   with:
     name: mycache
-    installCommand: nix-env --quiet -j8 -iA cachix -f https://cachix.org/api/v1/install/1.11.1
+```
+
+If `cachix` is already on `PATH`, the action uses that binary and skips the installation.
+
+> [!NOTE]
+> On Intel Macs, the action installs Cachix 1.11.1 by default.
+> It is the last release with a prebuilt binary for that platform.
+
+#### Install a different version
+
+Set `cachixVersion` to the version that you want.
+
+```yaml
+- uses: cachix/cachix-action@v17
+  with:
+    name: mycache
+    cachixVersion: 1.14.0
+```
+
+#### Install with your own command
+
+Set `installCommand` to a shell command that puts `cachix` on `PATH`.
+
+```yaml
+- uses: cachix/cachix-action@v17
+  with:
+    name: mycache
+    installCommand: nix profile install nixpkgs#cachix
+```
+
+#### Use a binary that you installed yourself
+
+Set `cachixBin` to the path of the binary.
+The action then uses that binary instead of installing its own.
+
+```yaml
+- uses: cachix/cachix-action@v17
+  with:
+    name: mycache
+    cachixBin: /path/to/cachix
 ```
 
 ## Push modes
@@ -106,7 +142,7 @@ The limitation is that Nix does not trigger the hook for substituted paths.
 > This can lead to unexpected privilege escalation if you run untrusted code.
 > For common CI scenarios (hosted GitHub Actions), this is typically not an issue, but you should evaluate the risks for your infrastructure.
 >
-> Follow https://github.com/NixOS/nix/issues/5208 for updates on non-root nix-daemon support.
+> Follow <https://github.com/NixOS/nix/issues/5208> for updates on non-root nix-daemon support.
 
 ### Store scan mode
 

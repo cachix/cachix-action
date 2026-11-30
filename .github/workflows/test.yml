@@ -34,6 +34,20 @@ jobs:
           useDaemon: ${{ matrix.useDaemon }}
       - run: nix-build tests
 
+  intel-macos-default-version:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          # Nix 2.36 dropped the binary distribution for Intel macOS.
+          install_url: https://releases.nixos.org/nix/nix-2.35.6/install
+      - name: Test the Intel macOS default Cachix version
+        uses: ./
+        with:
+          name: cachix-action
+      - run: cachix --version | grep -F 1.11.1
+
   public-cache-no-signing-key:
     strategy:
       matrix:

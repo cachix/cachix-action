@@ -21,12 +21,76 @@ const cachixArgs = core.getInput("cachixArgs");
 const skipAddingSubstituter = core.getBooleanInput("skipAddingSubstituter");
 const useDaemon = core.getBooleanInput("useDaemon");
 const cachixBinInput = core.getInput("cachixBin");
-// Cachix 1.11.1 is the last release with a prebuilt Intel macOS binary.
-const defaultCachixVersion =
-  process.platform === "darwin" && process.arch === "x64" ? "1.11.1" : "1.15.0";
-const installCommand =
-  core.getInput("installCommand") ||
-  `nix-env --quiet -j8 -iA cachix -f https://cachix.org/api/v1/install/${defaultCachixVersion}`;
+const cachixVersionInput = core.getInput("cachixVersion");
+const installCommandInput = core.getInput("installCommand");
+
+const lastIntelMacCachixVersion = "1.11.1";
+
+interface CachixVersionChoice {
+  version: string;
+  reason: string;
+}
+
+async function defaultCachixVersionForPlatform(): Promise<CachixVersionChoice> {
+  const isIntelMac = process.platform === "darwin" && process.arch === "x64";
+  if (isIntelMac) {
+    return {
+      version: lastIntelMacCachixVersion,
+      reason:
+        "the last release with a prebuilt binary for Intel macOS. Set cachixVersion to choose a different version",
+    };
+  }
+
+  // Read at runtime, so that a version bump does not need a rebuild of dist.
+  const versionFile = path.join(__dirname, "..", "cachix-version.json");
+  const { version } = JSON.parse(await fs.readFile(versionFile, "utf8")) as {
+    version: string;
+  };
+  return { version, reason: "the default version pinned by this release" };
+}
+
+async function resolveCachixBin(): Promise<string> {
+  if (cachixBinInput !== "") {
+    core.info(`Using the Cachix CLI at ${cachixBinInput}, set by cachixBin.`);
+    return cachixBinInput;
+  }
+
+  const cachixOnPath = which.sync("cachix", { nothrow: true });
+  if (cachixOnPath) {
+    core.info(
+      `Using the Cachix CLI found on PATH at ${cachixOnPath}. Skipping the installation.`,
+    );
+    return cachixOnPath;
+  }
+
+  const installCommand = await chooseInstallCommand();
+  const installedCachixBin = await core.group(
+    "Cachix: installing",
+    async () => {
+      await exec.exec("bash", ["-c", installCommand]);
+      return which.sync("cachix");
+    },
+  );
+  core.info(`Installed the Cachix CLI at ${installedCachixBin}.`);
+  return installedCachixBin;
+}
+
+async function chooseInstallCommand(): Promise<string> {
+  if (installCommandInput !== "") {
+    core.info("Installing the Cachix CLI with installCommand.");
+    if (cachixVersionInput !== "") {
+      core.warning("Ignoring cachixVersion, because installCommand is set.");
+    }
+    return installCommandInput;
+  }
+
+  const { version, reason } =
+    cachixVersionInput !== ""
+      ? { version: cachixVersionInput, reason: "set by cachixVersion" }
+      : await defaultCachixVersionForPlatform();
+  core.info(`Installing Cachix ${version}, ${reason}.`);
+  return `nix-env --quiet -j8 -iA cachix -f https://cachix.org/api/v1/install/${version}`;
+}
 
 const ENV_CACHIX_DAEMON_DIR = "CACHIX_DAEMON_DIR";
 
@@ -48,35 +112,18 @@ enum PushMode {
 }
 
 async function setup() {
-  let cachixBin = cachixBinInput;
-
-  if (cachixBin !== "") {
-    core.debug(`Using Cachix executable from input: ${cachixBin}`);
-  } else {
-    // Find the Cachix executable in PATH
-    let resolvedCachixBin = which.sync("cachix", { nothrow: true });
-
-    if (resolvedCachixBin) {
-      core.debug(`Found Cachix executable: ${cachixBin}`);
-      cachixBin = resolvedCachixBin;
-    } else {
-      core.startGroup("Cachix: installing");
-      await exec.exec("bash", ["-c", installCommand]);
-      cachixBin = which.sync("cachix");
-      core.debug(`Installed Cachix executable: ${cachixBin}`);
-      core.endGroup();
-    }
-  }
+  const cachixBin = await resolveCachixBin();
 
   core.saveState("cachixBin", cachixBin);
 
   // Print the executable version.
   // Also verifies that the binary exists and is executable.
-  core.startGroup("Cachix: checking version");
-  let cachixVersion = await execToVariable(cachixBin, ["--version"]).then(
-    (res) => semver.coerce(res.split(" ")[1]),
+  const cachixVersion = await core.group("Cachix: checking version", () =>
+    execToVariable(cachixBin, ["--version"]).then((res) =>
+      semver.coerce(res.split(" ")[1]),
+    ),
   );
-  core.endGroup();
+  core.info(`Using Cachix ${cachixVersion ?? "(unknown version)"}.`);
 
   // For managed signing key and private caches
   if (authToken !== "") {
