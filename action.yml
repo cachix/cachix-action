@@ -32,7 +32,7 @@ inputs:
     description: "Set to true to skip adding the cache as a Nix substituter"
     default: "false"
   cachixArgs:
-    description: "Additional command-line arguments to pass to Cachix commands. Defaults to -j8 for parallel processing"
+    description: "Additional command-line arguments to pass to Cachix commands. In store scan mode, defaults to -j8"
   cachixVersion:
     description: "Version of the Cachix CLI to install. Defaults to the pinned version"
   cachixBin:
