@@ -22794,6 +22794,33 @@ var platform = import_os2.default.platform();
 var arch = import_os2.default.arch();
 
 // node_modules/.pnpm/@actions+core@3.0.1/node_modules/@actions/core/lib/core.js
+var __awaiter6 = function(thisArg, _arguments, P, generator) {
+  function adopt(value) {
+    return value instanceof P ? value : new P(function(resolve2) {
+      resolve2(value);
+    });
+  }
+  return new (P || (P = Promise))(function(resolve2, reject) {
+    function fulfilled(value) {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    }
+    function rejected(value) {
+      try {
+        step(generator["throw"](value));
+      } catch (e) {
+        reject(e);
+      }
+    }
+    function step(result) {
+      result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+    }
+    step((generator = generator.apply(thisArg, _arguments || [])).next());
+  });
+};
 var ExitCode;
 (function(ExitCode2) {
   ExitCode2[ExitCode2["Success"] = 0] = "Success";
@@ -22851,6 +22878,18 @@ function startGroup(name2) {
 function endGroup() {
   issue("endgroup");
 }
+function group(name2, fn) {
+  return __awaiter6(this, void 0, void 0, function* () {
+    startGroup(name2);
+    let result;
+    try {
+      result = yield fn();
+    } finally {
+      endGroup();
+    }
+    return result;
+  });
+}
 function saveState(name2, value) {
   const filePath = process.env["GITHUB_STATE"] || "";
   if (filePath) {
@@ -22888,41 +22927,61 @@ var lastIntelMacCachixVersion = "1.11.1";
 async function defaultCachixVersionForPlatform() {
   const isIntelMac = process.platform === "darwin" && process.arch === "x64";
   if (isIntelMac) {
-    info(
-      `Using Cachix ${lastIntelMacCachixVersion}, the last release with a prebuilt binary for Intel macOS. Set cachixVersion to choose a different version.`
-    );
-    return lastIntelMacCachixVersion;
+    return {
+      version: lastIntelMacCachixVersion,
+      reason: "the last release with a prebuilt binary for Intel macOS. Set cachixVersion to choose a different version"
+    };
   }
   const versionFile = path4.join(__dirname, "..", "cachix-version.json");
   const { version } = JSON.parse(await fs3.readFile(versionFile, "utf8"));
-  return version;
+  return { version, reason: "the default version pinned by this release" };
+}
+async function resolveCachixBin() {
+  if (cachixBinInput !== "") {
+    info(`Using the Cachix CLI at ${cachixBinInput}, set by cachixBin.`);
+    return cachixBinInput;
+  }
+  const cachixOnPath = import_which.default.sync("cachix", { nothrow: true });
+  if (cachixOnPath) {
+    info(
+      `Using the Cachix CLI found on PATH at ${cachixOnPath}. Skipping the installation.`
+    );
+    return cachixOnPath;
+  }
+  const installCommand = await chooseInstallCommand();
+  const installedCachixBin = await group(
+    "Cachix: installing",
+    async () => {
+      await exec("bash", ["-c", installCommand]);
+      return import_which.default.sync("cachix");
+    }
+  );
+  info(`Installed the Cachix CLI at ${installedCachixBin}.`);
+  return installedCachixBin;
+}
+async function chooseInstallCommand() {
+  if (installCommandInput !== "") {
+    info("Installing the Cachix CLI with installCommand.");
+    if (cachixVersionInput !== "") {
+      warning("Ignoring cachixVersion, because installCommand is set.");
+    }
+    return installCommandInput;
+  }
+  const { version, reason } = cachixVersionInput !== "" ? { version: cachixVersionInput, reason: "set by cachixVersion" } : await defaultCachixVersionForPlatform();
+  info(`Installing Cachix ${version}, ${reason}.`);
+  return `nix-env --quiet -j8 -iA cachix -f https://cachix.org/api/v1/install/${version}`;
 }
 var ENV_CACHIX_DAEMON_DIR = "CACHIX_DAEMON_DIR";
 async function setup() {
-  let cachixBin = cachixBinInput;
-  if (cachixBin !== "") {
-    debug(`Using Cachix executable from input: ${cachixBin}`);
-  } else {
-    let resolvedCachixBin = import_which.default.sync("cachix", { nothrow: true });
-    if (resolvedCachixBin) {
-      debug(`Found Cachix executable: ${cachixBin}`);
-      cachixBin = resolvedCachixBin;
-    } else {
-      startGroup("Cachix: installing");
-      const version = cachixVersionInput || await defaultCachixVersionForPlatform();
-      const installCommand = installCommandInput || `nix-env --quiet -j8 -iA cachix -f https://cachix.org/api/v1/install/${version}`;
-      await exec("bash", ["-c", installCommand]);
-      cachixBin = import_which.default.sync("cachix");
-      debug(`Installed Cachix executable: ${cachixBin}`);
-      endGroup();
-    }
-  }
+  const cachixBin = await resolveCachixBin();
   saveState("cachixBin", cachixBin);
-  startGroup("Cachix: checking version");
-  let cachixVersion = await execToVariable(cachixBin, ["--version"]).then(
-    (res) => import_semver.default.coerce(res.split(" ")[1])
+  const cachixVersion = await group(
+    "Cachix: checking version",
+    () => execToVariable(cachixBin, ["--version"]).then(
+      (res) => import_semver.default.coerce(res.split(" ")[1])
+    )
   );
-  endGroup();
+  info(`Using Cachix ${cachixVersion ?? "(unknown version)"}.`);
   if (authToken !== "") {
     await exec(cachixBin, ["authtoken", authToken]);
   }
@@ -23208,7 +23267,7 @@ async function isTrustedUser() {
     debug(`Trusted groups: ${trustedGroups}`);
     let isStoreWritable = await isWritable("/nix/store");
     debug(`Is store writable: ${isStoreWritable}`);
-    let isTrustedUser2 = isStoreWritable || trustedUsers.includes(user) || trustedGroups.some((group) => userGroups.includes(group));
+    let isTrustedUser2 = isStoreWritable || trustedUsers.includes(user) || trustedGroups.some((group2) => userGroups.includes(group2));
     debug(`User ${user} is trusted: ${isTrustedUser2}`);
     return isTrustedUser2;
   } catch (err) {
