@@ -1,0 +1,48 @@
+name: Update Cachix version
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Update to the latest Cachix version
+        id: update
+        run: |
+          # The backend has no version endpoint.
+          # /install serves the installer for the latest version, and the derivation names contain that version.
+          latest=$(curl -fsS https://cachix.org/api/v1/install \
+            | tar -xOf - ./default.nix \
+            | sed -nE 's/.*name = "cachix-([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' \
+            | sort -u)
+          if [ "$(wc -w <<< "$latest")" -ne 1 ]; then
+            echo "::error::Expected one version in the installer, found: '$latest'"
+            exit 1
+          fi
+
+          current=$(jq -r .version cachix-version.json)
+          echo "Current: $current, latest: $latest"
+          if [ "$latest" = "$current" ] || ! printf '%s\n' "$current" "$latest" | sort -VC; then
+            exit 0
+          fi
+
+          jq --arg version "$latest" '.version = $version' cachix-version.json > cachix-version.json.new
+          mv cachix-version.json.new cachix-version.json
+          echo "version=$latest" >> "$GITHUB_OUTPUT"
+
+      - uses: peter-evans/create-pull-request@v8
+        if: steps.update.outputs.version
+        with:
+          branch: update-cachix-version
+          commit-message: "deps: bump default Cachix version to ${{ steps.update.outputs.version }}"
+          title: "deps: bump default Cachix version to ${{ steps.update.outputs.version }}"
+          body: Changes the default Cachix version that the action installs to ${{ steps.update.outputs.version }}.
