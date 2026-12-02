@@ -4,10 +4,10 @@
   "private": true,
   "description": "nix-build with the help of caching to Cachix",
   "exports": {
-    ".": "./dist/index.js"
+    ".": "./dist/main.js"
   },
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=cjs --outfile=dist/index.js --sourcemap",
+    "build": "esbuild src/main.ts src/post.ts --bundle --platform=node --target=node24 --format=cjs --outdir=dist --sourcemap",
     "typecheck": "tsc -p ."
   },
   "repository": {

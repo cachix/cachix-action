@@ -1068,14 +1068,14 @@ var require_util = __commonJS({
         }
         const port = url.port != null ? url.port : url.protocol === "https:" ? 443 : 80;
         let origin = url.origin != null ? url.origin : `${url.protocol || ""}//${url.hostname || ""}:${port}`;
-        let path5 = url.path != null ? url.path : `${url.pathname || ""}${url.search || ""}`;
+        let path6 = url.path != null ? url.path : `${url.pathname || ""}${url.search || ""}`;
         if (origin[origin.length - 1] === "/") {
           origin = origin.slice(0, origin.length - 1);
         }
-        if (path5 && path5[0] !== "/") {
-          path5 = `/${path5}`;
+        if (path6 && path6[0] !== "/") {
+          path6 = `/${path6}`;
         }
-        return new URL(`${origin}${path5}`);
+        return new URL(`${origin}${path6}`);
       }
       if (!isHttpOrHttpsPrefixed(url.origin || url.protocol)) {
         throw new InvalidArgumentError("Invalid URL protocol: the URL must start with `http:` or `https:`.");
@@ -1526,39 +1526,39 @@ var require_diagnostics = __commonJS({
       });
       diagnosticsChannel.channel("undici:client:sendHeaders").subscribe((evt) => {
         const {
-          request: { method, path: path5, origin }
+          request: { method, path: path6, origin }
         } = evt;
-        debuglog("sending request to %s %s/%s", method, origin, path5);
+        debuglog("sending request to %s %s/%s", method, origin, path6);
       });
       diagnosticsChannel.channel("undici:request:headers").subscribe((evt) => {
         const {
-          request: { method, path: path5, origin },
+          request: { method, path: path6, origin },
           response: { statusCode }
         } = evt;
         debuglog(
           "received response to %s %s/%s - HTTP %d",
           method,
           origin,
-          path5,
+          path6,
           statusCode
         );
       });
       diagnosticsChannel.channel("undici:request:trailers").subscribe((evt) => {
         const {
-          request: { method, path: path5, origin }
+          request: { method, path: path6, origin }
         } = evt;
-        debuglog("trailers received from %s %s/%s", method, origin, path5);
+        debuglog("trailers received from %s %s/%s", method, origin, path6);
       });
       diagnosticsChannel.channel("undici:request:error").subscribe((evt) => {
         const {
-          request: { method, path: path5, origin },
+          request: { method, path: path6, origin },
           error: error2
         } = evt;
         debuglog(
           "request to %s %s/%s errored - %s",
           method,
           origin,
-          path5,
+          path6,
           error2.message
         );
       });
@@ -1607,9 +1607,9 @@ var require_diagnostics = __commonJS({
         });
         diagnosticsChannel.channel("undici:client:sendHeaders").subscribe((evt) => {
           const {
-            request: { method, path: path5, origin }
+            request: { method, path: path6, origin }
           } = evt;
-          debuglog("sending request to %s %s/%s", method, origin, path5);
+          debuglog("sending request to %s %s/%s", method, origin, path6);
         });
       }
       diagnosticsChannel.channel("undici:websocket:open").subscribe((evt) => {
@@ -1672,7 +1672,7 @@ var require_request = __commonJS({
     var kHandler = /* @__PURE__ */ Symbol("handler");
     var Request = class {
       constructor(origin, {
-        path: path5,
+        path: path6,
         method,
         body,
         headers,
@@ -1687,11 +1687,11 @@ var require_request = __commonJS({
         expectContinue,
         servername
       }, handler) {
-        if (typeof path5 !== "string") {
+        if (typeof path6 !== "string") {
           throw new InvalidArgumentError("path must be a string");
-        } else if (path5[0] !== "/" && !(path5.startsWith("http://") || path5.startsWith("https://")) && method !== "CONNECT") {
+        } else if (path6[0] !== "/" && !(path6.startsWith("http://") || path6.startsWith("https://")) && method !== "CONNECT") {
           throw new InvalidArgumentError("path must be an absolute URL or start with a slash");
-        } else if (invalidPathRegex.test(path5)) {
+        } else if (invalidPathRegex.test(path6)) {
           throw new InvalidArgumentError("invalid request path");
         }
         if (typeof method !== "string") {
@@ -1757,7 +1757,7 @@ var require_request = __commonJS({
         this.completed = false;
         this.aborted = false;
         this.upgrade = upgrade || null;
-        this.path = query ? buildURL(path5, query) : path5;
+        this.path = query ? buildURL(path6, query) : path6;
         this.origin = origin;
         this.idempotent = idempotent == null ? method === "HEAD" || method === "GET" : idempotent;
         this.blocking = blocking == null ? false : blocking;
@@ -6450,7 +6450,7 @@ var require_client_h1 = __commonJS({
       return method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && method !== "TRACE" && method !== "CONNECT";
     }
     function writeH1(client, request) {
-      const { method, path: path5, host, upgrade, blocking, reset } = request;
+      const { method, path: path6, host, upgrade, blocking, reset } = request;
       let { body, headers, contentLength } = request;
       const expectsPayload = method === "PUT" || method === "POST" || method === "PATCH" || method === "QUERY" || method === "PROPFIND" || method === "PROPPATCH";
       if (util.isFormDataLike(body)) {
@@ -6531,7 +6531,7 @@ var require_client_h1 = __commonJS({
       if (blocking) {
         socket[kBlocking] = true;
       }
-      let header = `${method} ${path5} HTTP/1.1\r
+      let header = `${method} ${path6} HTTP/1.1\r
 `;
       if (typeof host === "string") {
         header += `host: ${host}\r
@@ -7060,7 +7060,7 @@ var require_client_h2 = __commonJS({
     }
     function writeH2(client, request) {
       const session = client[kHTTP2Session];
-      const { method, path: path5, host, upgrade, expectContinue, signal, headers: reqHeaders } = request;
+      const { method, path: path6, host, upgrade, expectContinue, signal, headers: reqHeaders } = request;
       let { body } = request;
       if (upgrade) {
         util.errorRequest(client, request, new Error("Upgrade not supported for H2"));
@@ -7157,7 +7157,7 @@ var require_client_h2 = __commonJS({
         });
         return true;
       }
-      headers[HTTP2_HEADER_PATH] = path5;
+      headers[HTTP2_HEADER_PATH] = path6;
       headers[HTTP2_HEADER_SCHEME] = "https";
       const expectsPayload = method === "PUT" || method === "POST" || method === "PATCH";
       if (body && typeof body.read === "function") {
@@ -7510,9 +7510,9 @@ var require_redirect_handler = __commonJS({
           return this.handler.onHeaders(statusCode, headers, resume, statusText);
         }
         const { origin, pathname, search } = util.parseURL(new URL(this.location, this.opts.origin && new URL(this.opts.path, this.opts.origin)));
-        const path5 = search ? `${pathname}${search}` : pathname;
+        const path6 = search ? `${pathname}${search}` : pathname;
         this.opts.headers = cleanRequestHeaders(this.opts.headers, statusCode === 303, this.opts.origin !== origin);
-        this.opts.path = path5;
+        this.opts.path = path6;
         this.opts.origin = origin;
         this.opts.maxRedirections = 0;
         this.opts.query = null;
@@ -8751,10 +8751,10 @@ var require_proxy_agent = __commonJS({
         };
         const {
           origin,
-          path: path5 = "/",
+          path: path6 = "/",
           headers = {}
         } = opts;
-        opts.path = origin + path5;
+        opts.path = origin + path6;
         if (!("host" in headers) && !("Host" in headers)) {
           const { host } = new URL2(origin);
           headers.host = host;
@@ -10726,20 +10726,20 @@ var require_mock_utils = __commonJS({
       }
       return true;
     }
-    function safeUrl(path5) {
-      if (typeof path5 !== "string") {
-        return path5;
+    function safeUrl(path6) {
+      if (typeof path6 !== "string") {
+        return path6;
       }
-      const pathSegments = path5.split("?");
+      const pathSegments = path6.split("?");
       if (pathSegments.length !== 2) {
-        return path5;
+        return path6;
       }
       const qp = new URLSearchParams(pathSegments.pop());
       qp.sort();
       return [...pathSegments, qp.toString()].join("?");
     }
-    function matchKey(mockDispatch2, { path: path5, method, body, headers }) {
-      const pathMatch = matchValue(mockDispatch2.path, path5);
+    function matchKey(mockDispatch2, { path: path6, method, body, headers }) {
+      const pathMatch = matchValue(mockDispatch2.path, path6);
       const methodMatch = matchValue(mockDispatch2.method, method);
       const bodyMatch = typeof mockDispatch2.body !== "undefined" ? matchValue(mockDispatch2.body, body) : true;
       const headersMatch = matchHeaders(mockDispatch2, headers);
@@ -10761,7 +10761,7 @@ var require_mock_utils = __commonJS({
     function getMockDispatch(mockDispatches, key) {
       const basePath = key.query ? buildURL(key.path, key.query) : key.path;
       const resolvedPath = typeof basePath === "string" ? safeUrl(basePath) : basePath;
-      let matchedMockDispatches = mockDispatches.filter(({ consumed }) => !consumed).filter(({ path: path5 }) => matchValue(safeUrl(path5), resolvedPath));
+      let matchedMockDispatches = mockDispatches.filter(({ consumed }) => !consumed).filter(({ path: path6 }) => matchValue(safeUrl(path6), resolvedPath));
       if (matchedMockDispatches.length === 0) {
         throw new MockNotMatchedError(`Mock dispatch not matched for path '${resolvedPath}'`);
       }
@@ -10799,9 +10799,9 @@ var require_mock_utils = __commonJS({
       }
     }
     function buildKey(opts) {
-      const { path: path5, method, body, headers, query } = opts;
+      const { path: path6, method, body, headers, query } = opts;
       return {
-        path: path5,
+        path: path6,
         method,
         body,
         headers,
@@ -11264,10 +11264,10 @@ var require_pending_interceptors_formatter = __commonJS({
       }
       format(pendingInterceptors) {
         const withPrettyHeaders = pendingInterceptors.map(
-          ({ method, path: path5, data: { statusCode }, persist, times, timesInvoked, origin }) => ({
+          ({ method, path: path6, data: { statusCode }, persist, times, timesInvoked, origin }) => ({
             Method: method,
             Origin: origin,
-            Path: path5,
+            Path: path6,
             "Status code": statusCode,
             Persistent: persist ? PERSISTENT : NOT_PERSISTENT,
             Invocations: timesInvoked,
@@ -16146,9 +16146,9 @@ var require_util6 = __commonJS({
         }
       }
     }
-    function validateCookiePath(path5) {
-      for (let i = 0; i < path5.length; ++i) {
-        const code = path5.charCodeAt(i);
+    function validateCookiePath(path6) {
+      for (let i = 0; i < path6.length; ++i) {
+        const code = path6.charCodeAt(i);
         if (code < 32 || // exclude CTLs (0-31)
         code > 126 || // exclude DEL and non-ascii
         code === 59) {
@@ -19068,11 +19068,11 @@ var require_undici = __commonJS({
           if (typeof opts.path !== "string") {
             throw new InvalidArgumentError("invalid opts.path");
           }
-          let path5 = opts.path;
+          let path6 = opts.path;
           if (!opts.path.startsWith("/")) {
-            path5 = `/${path5}`;
+            path6 = `/${path6}`;
           }
-          url = new URL(util.parseOrigin(url).origin + path5);
+          url = new URL(util.parseOrigin(url).origin + path6);
         } else {
           if (!opts) {
             opts = typeof url === "object" ? url : {};
@@ -19140,285 +19140,6 @@ var require_undici = __commonJS({
     module2.exports.mockErrors = mockErrors;
     var { EventSource } = require_eventsource();
     module2.exports.EventSource = EventSource;
-  }
-});
-
-// node_modules/.pnpm/tail@2.2.6/node_modules/tail/lib/tail.js
-var require_tail = __commonJS({
-  "node_modules/.pnpm/tail@2.2.6/node_modules/tail/lib/tail.js"(exports2) {
-    var events2 = require("events");
-    var fs4 = require("fs");
-    var path5 = require("path");
-    var devNull = class {
-      info() {
-      }
-      error() {
-      }
-    };
-    var Tail2 = class extends events2.EventEmitter {
-      constructor(filename, options = {}) {
-        super();
-        this.filename = filename;
-        this.absPath = path5.dirname(this.filename);
-        this.separator = options.separator !== void 0 ? options.separator : /[\r]{0,1}\n/;
-        this.fsWatchOptions = options.fsWatchOptions || {};
-        this.follow = options["follow"] != void 0 ? options["follow"] : true;
-        this.logger = options.logger || new devNull();
-        this.useWatchFile = options.useWatchFile || false;
-        this.flushAtEOF = options.flushAtEOF || false;
-        this.encoding = options.encoding || "utf-8";
-        const fromBeginning = options.fromBeginning || false;
-        this.nLines = options.nLines || void 0;
-        this.logger.info(`Tail starting...`);
-        this.logger.info(`filename: ${this.filename}`);
-        this.logger.info(`encoding: ${this.encoding}`);
-        try {
-          fs4.accessSync(this.filename, fs4.constants.F_OK);
-        } catch (err) {
-          if (err.code == "ENOENT") {
-            throw err;
-          }
-        }
-        this.buffer = "";
-        this.internalDispatcher = new events2.EventEmitter();
-        this.queue = [];
-        this.isWatching = false;
-        this.pos = 0;
-        this.internalDispatcher.on("next", () => {
-          this.readBlock();
-        });
-        let cursor;
-        this.logger.info(`fromBeginning: ${fromBeginning}`);
-        if (fromBeginning) {
-          cursor = 0;
-        } else if (this.nLines <= 0) {
-          cursor = 0;
-        } else if (this.nLines !== void 0) {
-          cursor = this.getPositionAtNthLine(this.nLines);
-        } else {
-          cursor = this.latestPosition();
-        }
-        if (cursor === void 0) throw new Error("Tail can't initialize.");
-        const flush = fromBeginning || this.nLines != void 0;
-        try {
-          this.watch(cursor, flush);
-        } catch (err) {
-          this.logger.error(`watch for ${this.filename} failed: ${err}`);
-          this.emit("error", `watch for ${this.filename} failed: ${err}`);
-        }
-      }
-      /**
-       * Grabs the index of the last line of text in the format /.*(\n)?/.
-       * Returns null if a full line can not be found.
-       * @param {string} text
-       * @returns {number | null}
-       */
-      getIndexOfLastLine(text) {
-        const getLastMatch = (haystack, needle) => {
-          const matches = haystack.match(needle);
-          if (matches === null) {
-            return;
-          }
-          return matches[matches.length - 1];
-        };
-        const endSep = getLastMatch(text, this.separator);
-        if (!endSep) return null;
-        const endSepIndex = text.lastIndexOf(endSep);
-        let lastLine;
-        if (text.endsWith(endSep)) {
-          const trimmed = text.substring(0, endSepIndex);
-          const startSep = getLastMatch(trimmed, this.separator);
-          if (!startSep) {
-            return null;
-          }
-          const startSepIndex = trimmed.lastIndexOf(startSep);
-          lastLine = text.substring(
-            startSepIndex + startSep.length,
-            endSepIndex + endSep.length
-          );
-        } else {
-          lastLine = text.substring(endSepIndex + endSep.length);
-        }
-        return text.lastIndexOf(lastLine);
-      }
-      /**
-       * Returns the position of the start of the `nLines`th line from the bottom.
-       * Returns 0 if `nLines` is greater than the total number of lines in the file.
-       * @param {number} nLines
-       * @returns {number}
-       */
-      getPositionAtNthLine(nLines) {
-        const { size } = fs4.statSync(this.filename);
-        if (size === 0) {
-          return 0;
-        }
-        const fd = fs4.openSync(this.filename, "r");
-        let currentReadPosition = size;
-        const chunkSizeBytes = Math.min(1024, size);
-        const lineBytes = [];
-        let remaining = "";
-        while (lineBytes.length < nLines) {
-          currentReadPosition -= chunkSizeBytes;
-          if (currentReadPosition < 0) {
-            return 0;
-          }
-          const buffer = Buffer.alloc(chunkSizeBytes);
-          const bytesRead = fs4.readSync(
-            fd,
-            buffer,
-            0,
-            // position in buffer to write to
-            chunkSizeBytes,
-            // number of bytes to read
-            currentReadPosition
-            // position in file to read from
-          );
-          const readArray = buffer.subarray(0, bytesRead);
-          remaining = Buffer.from(readArray).toString(this.encoding) + remaining;
-          let index = this.getIndexOfLastLine(remaining);
-          while (index !== null && lineBytes.length < nLines) {
-            const line = remaining.substring(index);
-            lineBytes.push(Buffer.byteLength(line));
-            remaining = remaining.substring(0, index);
-            index = this.getIndexOfLastLine(remaining);
-          }
-        }
-        fs4.closeSync(fd);
-        return size - lineBytes.reduce((acc, cur) => acc + cur, 0);
-      }
-      latestPosition() {
-        try {
-          return fs4.statSync(this.filename).size;
-        } catch (err) {
-          this.logger.error(`size check for ${this.filename} failed: ${err}`);
-          this.emit("error", `size check for ${this.filename} failed: ${err}`);
-          throw err;
-        }
-      }
-      readBlock() {
-        if (this.queue.length >= 1) {
-          const block = this.queue[0];
-          if (block.end > block.start) {
-            let stream = fs4.createReadStream(this.filename, { start: block.start, end: block.end - 1, encoding: this.encoding });
-            stream.on("error", (error2) => {
-              this.logger.error(`Tail error: ${error2}`);
-              this.emit("error", error2);
-            });
-            stream.on("end", () => {
-              let _ = this.queue.shift();
-              if (this.queue.length > 0) {
-                this.internalDispatcher.emit("next");
-              }
-              if (this.flushAtEOF && this.buffer.length > 0) {
-                this.emit("line", this.buffer);
-                this.buffer = "";
-              }
-            });
-            stream.on("data", (d) => {
-              if (this.separator === null) {
-                this.emit("line", d);
-              } else {
-                this.buffer += d;
-                let parts = this.buffer.split(this.separator);
-                this.buffer = parts.pop();
-                for (const chunk of parts) {
-                  this.emit("line", chunk);
-                }
-              }
-            });
-          }
-        }
-      }
-      change() {
-        let p = this.latestPosition();
-        if (p < this.currentCursorPos) {
-          this.currentCursorPos = p;
-        } else if (p > this.currentCursorPos) {
-          this.queue.push({ start: this.currentCursorPos, end: p });
-          this.currentCursorPos = p;
-          if (this.queue.length == 1) {
-            this.internalDispatcher.emit("next");
-          }
-        }
-      }
-      watch(startingCursor, flush) {
-        if (this.isWatching) return;
-        this.logger.info(`filesystem.watch present? ${fs4.watch != void 0}`);
-        this.logger.info(`useWatchFile: ${this.useWatchFile}`);
-        this.isWatching = true;
-        this.currentCursorPos = startingCursor;
-        if (flush) this.change();
-        if (!this.useWatchFile && fs4.watch) {
-          this.logger.info(`watch strategy: watch`);
-          this.watcher = fs4.watch(this.filename, this.fsWatchOptions, (e, filename) => {
-            this.watchEvent(e, filename);
-          });
-        } else {
-          this.logger.info(`watch strategy: watchFile`);
-          fs4.watchFile(this.filename, this.fsWatchOptions, (curr, prev) => {
-            this.watchFileEvent(curr, prev);
-          });
-        }
-      }
-      rename(filename) {
-        if (filename === void 0 || filename !== this.filename) {
-          this.unwatch();
-          if (this.follow) {
-            this.filename = path5.join(this.absPath, filename);
-            this.rewatchId = setTimeout((() => {
-              try {
-                this.watch(this.currentCursorPos);
-              } catch (ex) {
-                this.logger.error(`'rename' event for ${this.filename}. File not available anymore.`);
-                this.emit("error", ex);
-              }
-            }), 1e3);
-          } else {
-            this.logger.error(`'rename' event for ${this.filename}. File not available anymore.`);
-            this.emit("error", `'rename' event for ${this.filename}. File not available anymore.`);
-          }
-        } else {
-        }
-      }
-      watchEvent(e, evtFilename) {
-        try {
-          if (e === "change") {
-            this.change();
-          } else if (e === "rename") {
-            this.rename(evtFilename);
-          }
-        } catch (err) {
-          this.logger.error(`watchEvent for ${this.filename} failed: ${err}`);
-          this.emit("error", `watchEvent for ${this.filename} failed: ${err}`);
-        }
-      }
-      watchFileEvent(curr, prev) {
-        if (curr.size > prev.size) {
-          this.currentCursorPos = curr.size;
-          this.queue.push({ start: prev.size, end: curr.size });
-          if (this.queue.length == 1) {
-            this.internalDispatcher.emit("next");
-          }
-        }
-      }
-      unwatch() {
-        if (this.watcher) {
-          this.watcher.close();
-        } else {
-          fs4.unwatchFile(this.filename);
-        }
-        if (this.rewatchId) {
-          clearTimeout(this.rewatchId);
-          this.rewatchId = void 0;
-        }
-        this.isWatching = false;
-        this.queue = [];
-        if (this.logger) {
-          this.logger.info(`Unwatch ${this.filename}`);
-        }
-      }
-    };
-    exports2.Tail = Tail2;
   }
 });
 
@@ -19550,7 +19271,7 @@ var require_index_min = __commonJS({
 var require_lib = __commonJS({
   "node_modules/.pnpm/which@7.0.0/node_modules/which/lib/index.js"(exports2, module2) {
     var { isexe, sync: isexeSync } = require_index_min();
-    var { join: join4, delimiter: delimiter2, sep: sep2, posix } = require("path");
+    var { join: join5, delimiter: delimiter2, sep: sep2, posix } = require("path");
     var isWindows = process.platform === "win32";
     var rSlash = new RegExp(`[${posix.sep}${sep2 === posix.sep ? "" : sep2}]`.replace(/(\\)/g, "\\$1"));
     var rRel = new RegExp(`^\\.${rSlash.source}`);
@@ -19579,7 +19300,7 @@ var require_lib = __commonJS({
     var getPathPart = (raw, cmd) => {
       const pathPart = /^".*"$/.test(raw) ? raw.slice(1, -1) : raw;
       const prefix = !pathPart && rRel.test(cmd) ? cmd.slice(0, 2) : "";
-      return prefix + join4(pathPart, cmd);
+      return prefix + join5(pathPart, cmd);
     };
     var which3 = async (cmd, opt = {}) => {
       const { pathEnv, pathExt, pathExtExe } = getPathInfo(cmd, opt);
@@ -22898,17 +22619,13 @@ function saveState(name, value) {
   }
   issueCommand("save-state", { name }, toCommandValue(value));
 }
-function getState(name) {
-  return process.env[`STATE_${name}`] || "";
-}
 
 // src/main.ts
 var import_node_child_process = require("node:child_process");
 var fs3 = __toESM(require("node:fs/promises"));
 var import_node_fs = require("node:fs");
 var os6 = __toESM(require("node:os"));
-var path4 = __toESM(require("node:path"));
-var import_tail = __toESM(require_tail());
+var path5 = __toESM(require("node:path"));
 var import_which = __toESM(require_lib());
 var import_semver = __toESM(require_semver2());
 
@@ -22922,10 +22639,22 @@ function getListInput(name, separator) {
   return getInput(name).split(pattern).map((item) => item.trim()).filter((item) => item !== "");
 }
 
-// src/main.ts
+// src/state.ts
+var path4 = __toESM(require("node:path"));
+var POST_STATE_KEY = "postState";
+function pidFilePath(daemonDir) {
+  return path4.join(daemonDir, "daemon.pid");
+}
+function daemonLogPath(daemonDir) {
+  return path4.join(daemonDir, "daemon.log");
+}
+
+// src/util.ts
 function assertNever(value) {
   throw new Error(`Unhandled case: ${JSON.stringify(value)}`);
 }
+
+// src/main.ts
 function parseConfig() {
   const authToken = getOptionalInput("authToken");
   const signingKey = getOptionalInput("signingKey");
@@ -22986,9 +22715,6 @@ function parsePushIntent(options) {
   }
   return { kind: "built", useDaemon, pushFilter };
 }
-var defaultStoreScanCachixArgs = ["-j8"];
-var POST_STATE_KEY = "postState";
-var IS_POST_KEY = "isPost";
 async function setup(config) {
   const cachixBin = await resolveCachixBin(config.cachixSource);
   const cachixVersion = await group(
@@ -23025,8 +22751,8 @@ async function setup(config) {
   const plan = await planPush(config.push, cachixVersion);
   const push = await startPush(plan, cachixBin, config);
   return {
-    cachixBin,
     cacheName: config.cacheName,
+    cachixBin,
     cachixArgs: config.cachixArgs,
     push
   };
@@ -23077,7 +22803,7 @@ async function defaultCachixVersionForPlatform() {
       reason: "the last release with a prebuilt binary for Intel macOS. Set cachixVersion to choose a different version"
     };
   }
-  const versionFile = path4.join(__dirname, "..", "cachix-version.json");
+  const versionFile = path5.join(__dirname, "..", "cachix-version.json");
   const { version } = JSON.parse(await fs3.readFile(versionFile, "utf8"));
   return { version, reason: "the default version pinned by this release" };
 }
@@ -23123,7 +22849,7 @@ async function startPush(plan, cachixBin, config) {
     case "paths":
       return { kind: "paths", paths: plan.paths };
     case "storeScan": {
-      const preBuildPathsFile = path4.join(tmpdir2, "store-path-pre-build");
+      const preBuildPathsFile = path5.join(tmpdir2, "store-path-pre-build");
       await exec("sh", [
         "-c",
         `${__dirname}/list-nix-store.sh > ${preBuildPathsFile}`
@@ -23152,14 +22878,14 @@ async function startDaemon(options) {
   const { cachixBin, cacheName, cachixArgs, tmpdir: tmpdir2 } = options;
   const daemonDirPrefix = "cachix";
   const socketName = "daemon.sock";
-  let daemonDir = await fs3.mkdtemp(path4.join(tmpdir2, daemonDirPrefix));
-  let socketPath = path4.join(daemonDir, socketName);
+  let daemonDir = await fs3.mkdtemp(path5.join(tmpdir2, daemonDirPrefix));
+  let socketPath = path5.join(daemonDir, socketName);
   const maxSocketPathLen = os6.platform() === "linux" ? 108 : 104;
   if (socketPath.length > maxSocketPathLen) {
     const oldSocketPath = socketPath;
     await fs3.rm(daemonDir, { recursive: true });
-    daemonDir = await fs3.mkdtemp(path4.join(os6.tmpdir(), daemonDirPrefix));
-    socketPath = path4.join(daemonDir, socketName);
+    daemonDir = await fs3.mkdtemp(path5.join(os6.tmpdir(), daemonDirPrefix));
+    socketPath = path5.join(daemonDir, socketName);
     warning(
       `Socket path too long (${oldSocketPath.length} > ${maxSocketPathLen} chars), using shorter path: ${oldSocketPath} -> ${socketPath}`
     );
@@ -23184,84 +22910,6 @@ async function startDaemon(options) {
   daemon.unref();
   return daemonDir;
 }
-async function upload(state) {
-  const { cachixBin, cacheName, cachixArgs, push } = state;
-  startGroup("Cachix: push");
-  switch (push.kind) {
-    case "none":
-      info("Pushing is disabled.");
-      switch (push.reason) {
-        case "skipPush":
-          info("skipPush is enabled.");
-          break;
-        case "noCredentials":
-          info(
-            "Missing a Cachix auth token. Provide an authToken and/or signingKey to enable pushing to the cache."
-          );
-          break;
-        default:
-          assertNever(push.reason);
-      }
-      break;
-    case "paths":
-      await exec(cachixBin, [
-        "push",
-        ...cachixArgs,
-        cacheName,
-        ...push.paths
-      ]);
-      break;
-    case "storeScan":
-      await exec(`${__dirname}/push-paths.sh`, [
-        cachixBin,
-        cacheName,
-        push.preBuildPathsFile,
-        push.pushFilter ?? "",
-        ...cachixArgs.length > 0 ? cachixArgs : defaultStoreScanCachixArgs
-      ]);
-      break;
-    case "daemon":
-      await stopDaemon(cachixBin, push.daemonDir);
-      break;
-    default:
-      assertNever(push);
-  }
-  endGroup();
-}
-async function stopDaemon(cachixBin, daemonDir) {
-  const daemonPid = parseInt(
-    await fs3.readFile(pidFilePath(daemonDir), { encoding: "utf8" })
-  );
-  if (!daemonPid) {
-    error("Failed to find PID of Cachix Daemon. Skipping push.");
-    return;
-  }
-  debug(`Found Cachix daemon with pid ${daemonPid}`);
-  const daemonLog = new import_tail.Tail(daemonLogPath(daemonDir), {
-    fromBeginning: true
-  });
-  daemonLog.on("line", (line) => info(line));
-  await waitFor(500);
-  try {
-    debug("Waiting for Cachix daemon to exit...");
-    await exec(cachixBin, [
-      "daemon",
-      "stop",
-      "--socket",
-      path4.join(daemonDir, "daemon.sock")
-    ]);
-  } finally {
-    await waitFor(1e3);
-    daemonLog.unwatch();
-    await fs3.rm(daemonDir, { recursive: true });
-  }
-}
-function pidFilePath(daemonDir) {
-  return path4.join(daemonDir, "daemon.pid");
-}
-function daemonLogPath(daemonDir) {
-  return path4.join(daemonDir, "daemon.log");
-}
 async function execToVariable(command, args, options) {
   let output = "";
   const listeners = {
@@ -23273,7 +22921,7 @@ async function execToVariable(command, args, options) {
   return output;
 }
 async function registerPostBuildHook(cachixBin, daemonDir, pushFilter) {
-  const postBuildHookScriptPath = path4.join(daemonDir, "post-build-hook.sh");
+  const postBuildHookScriptPath = path5.join(daemonDir, "post-build-hook.sh");
   await fs3.writeFile(
     postBuildHookScriptPath,
     `
@@ -23304,7 +22952,7 @@ async function registerPostBuildHook(cachixBin, daemonDir, pushFilter) {
     { mode: 493 }
   );
   debug(`Wrote post-build-hook script to ${postBuildHookScriptPath}`);
-  const postBuildHookConfigPath = path4.join(daemonDir, "nix.conf");
+  const postBuildHookConfigPath = path5.join(daemonDir, "nix.conf");
   await fs3.writeFile(
     postBuildHookConfigPath,
     `post-build-hook = ${postBuildHookScriptPath}`
@@ -23331,10 +22979,10 @@ post-build-hook = ${postBuildHookScriptPath}`
   );
 }
 function getUserConfigFiles() {
-  return getUserConfigDirs().map((dir) => path4.join(dir, "nix", "nix.conf"));
+  return getUserConfigDirs().map((dir) => path5.join(dir, "nix", "nix.conf"));
 }
 function getUserConfigDirs() {
-  const xdgConfigHome = process.env["XDG_CONFIG_HOME"] ?? path4.join(os6.homedir(), ".config");
+  const xdgConfigHome = process.env["XDG_CONFIG_HOME"] ?? path5.join(os6.homedir(), ".config");
   const xdgConfigDirs = (process.env["XDG_CONFIG_DIRS"] ?? "/etc/xdg").split(
     ":"
   );
@@ -23366,9 +23014,9 @@ async function isTrustedUser() {
     return false;
   }
 }
-async function isWritable(path5) {
+async function isWritable(path6) {
   try {
-    await fs3.access(path5, fs3.constants.W_OK);
+    await fs3.access(path6, fs3.constants.W_OK);
     return true;
   } catch {
     return false;
@@ -23398,39 +23046,15 @@ function partitionUsersAndGroups(mixedUsers) {
   }
   return [users, groups];
 }
-function waitFor(ms) {
-  return new Promise((resolve2) => setTimeout(resolve2, ms));
-}
 async function run() {
-  const isPost = getState(IS_POST_KEY) === "true";
-  try {
-    if (isPost) {
-      await runPost();
-    } else {
-      saveState(IS_POST_KEY, "true");
-      await runMain();
-    }
-  } catch (error2) {
-    setFailed(`Action failed with error: ${error2}`);
-  }
-}
-async function runMain() {
   const config = parseConfig();
   const postState = await setup(config);
   saveState(POST_STATE_KEY, JSON.stringify(postState));
   debug("Setup done");
 }
-async function runPost() {
-  const savedState = getState(POST_STATE_KEY);
-  if (savedState === "") {
-    info("Skipping the push, because the setup did not finish.");
-    return;
-  }
-  await upload(JSON.parse(savedState));
-}
-
-// src/index.ts
-run();
+run().catch((error2) => {
+  setFailed(`Action failed with error: ${error2}`);
+});
 /*! Bundled license information:
 
 undici/lib/web/fetch/body.js:
@@ -23439,4 +23063,4 @@ undici/lib/web/fetch/body.js:
 undici/lib/web/websocket/frame.js:
   (*! ws. MIT License. Einar Otto Stangvik <einaros@gmail.com> *)
 */
-//# sourceMappingURL=index.js.map
+//# sourceMappingURL=main.js.map

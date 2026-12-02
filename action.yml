@@ -44,5 +44,5 @@ branding:
   icon: "database"
 runs:
   using: "node24"
-  main: "dist/index.js"
-  post: "dist/index.js"
+  main: "dist/main.js"
+  post: "dist/post.js"

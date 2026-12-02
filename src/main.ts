@@ -5,15 +5,19 @@ import * as fs from "node:fs/promises";
 import { openSync } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Tail } from "tail";
 import which from "which";
 import semver from "semver";
 
 import { getListInput, getOptionalInput } from "./inputs";
-
-function assertNever(value: never): never {
-  throw new Error(`Unhandled case: ${JSON.stringify(value)}`);
-}
+import {
+  type NoPushReason,
+  POST_STATE_KEY,
+  type PostState,
+  type PushState,
+  daemonLogPath,
+  pidFilePath,
+} from "./state";
+import { assertNever } from "./util";
 
 interface Config {
   cacheName: string;
@@ -36,8 +40,6 @@ type CachixSource =
   | { kind: "installVersion"; version: string; reason: string }
   // Default: install default version or use binary from PATH
   | { kind: "auto" };
-
-type NoPushReason = "skipPush" | "noCredentials";
 
 /** What the user asked to push. */
 type PushIntent =
@@ -131,30 +133,6 @@ type PushPlan =
   // Needs Cachix 1.7.0 or newer, and a user that is allowed to set post-build-hook.
   | { kind: "daemon"; pushFilter: string | undefined };
 
-type PushState =
-  | { kind: "none"; reason: NoPushReason }
-  | { kind: "paths"; paths: string[] }
-  | {
-      kind: "storeScan";
-      preBuildPathsFile: string;
-      pushFilter: string | undefined;
-    }
-  | { kind: "daemon"; daemonDir: string };
-
-/** Run state passed to the post phase. */
-interface PostState {
-  cacheName: string;
-  cachixBin: string;
-  cachixArgs: string[];
-  push: PushState;
-}
-
-// Default store scan args
-const defaultStoreScanCachixArgs = ["-j8"];
-
-const POST_STATE_KEY = "postState";
-const IS_POST_KEY = "isPost";
-
 async function setup(config: Config): Promise<PostState> {
   const cachixBin = await resolveCachixBin(config.cachixSource);
 
@@ -198,8 +176,8 @@ async function setup(config: Config): Promise<PostState> {
   const push = await startPush(plan, cachixBin, config);
 
   return {
-    cachixBin,
     cacheName: config.cacheName,
+    cachixBin,
     cachixArgs: config.cachixArgs,
     push,
   };
@@ -264,7 +242,6 @@ async function defaultCachixVersionForPlatform(): Promise<{
     };
   }
 
-  // Read at runtime, so that a version bump does not need a rebuild of dist.
   const versionFile = path.join(__dirname, "..", "cachix-version.json");
   const { version } = JSON.parse(await fs.readFile(versionFile, "utf8")) as {
     version: string;
@@ -417,102 +394,6 @@ async function startDaemon(options: {
   daemon.unref();
 
   return daemonDir;
-}
-
-async function upload(state: PostState): Promise<void> {
-  const { cachixBin, cacheName, cachixArgs, push } = state;
-
-  core.startGroup("Cachix: push");
-
-  switch (push.kind) {
-    case "none":
-      core.info("Pushing is disabled.");
-      switch (push.reason) {
-        case "skipPush":
-          core.info("skipPush is enabled.");
-          break;
-        case "noCredentials":
-          core.info(
-            "Missing a Cachix auth token. Provide an authToken and/or signingKey to enable pushing to the cache.",
-          );
-          break;
-        default:
-          assertNever(push.reason);
-      }
-      break;
-
-    case "paths":
-      await exec.exec(cachixBin, [
-        "push",
-        ...cachixArgs,
-        cacheName,
-        ...push.paths,
-      ]);
-      break;
-
-    case "storeScan":
-      await exec.exec(`${__dirname}/push-paths.sh`, [
-        cachixBin,
-        cacheName,
-        push.preBuildPathsFile,
-        push.pushFilter ?? "",
-        ...(cachixArgs.length > 0 ? cachixArgs : defaultStoreScanCachixArgs),
-      ]);
-      break;
-
-    case "daemon":
-      await stopDaemon(cachixBin, push.daemonDir);
-      break;
-
-    default:
-      assertNever(push);
-  }
-
-  core.endGroup();
-}
-
-async function stopDaemon(cachixBin: string, daemonDir: string): Promise<void> {
-  const daemonPid = parseInt(
-    await fs.readFile(pidFilePath(daemonDir), { encoding: "utf8" }),
-  );
-
-  if (!daemonPid) {
-    core.error("Failed to find PID of Cachix Daemon. Skipping push.");
-    return;
-  }
-
-  core.debug(`Found Cachix daemon with pid ${daemonPid}`);
-
-  const daemonLog = new Tail(daemonLogPath(daemonDir), {
-    fromBeginning: true,
-  });
-  daemonLog.on("line", (line) => core.info(line));
-
-  // Give the Nix daemon/socket some time to flush all the post-build hooks.
-  await waitFor(500);
-
-  try {
-    core.debug("Waiting for Cachix daemon to exit...");
-    await exec.exec(cachixBin, [
-      "daemon",
-      "stop",
-      "--socket",
-      path.join(daemonDir, "daemon.sock"),
-    ]);
-  } finally {
-    // Wait a bit for the logs to flush through.
-    await waitFor(1000);
-    daemonLog.unwatch();
-    await fs.rm(daemonDir, { recursive: true });
-  }
-}
-
-function pidFilePath(daemonDir: string): string {
-  return path.join(daemonDir, "daemon.pid");
-}
-
-function daemonLogPath(daemonDir: string): string {
-  return path.join(daemonDir, "daemon.log");
 }
 
 // Exec a command and return the stdout as a string.
@@ -702,38 +583,13 @@ function partitionUsersAndGroups(mixedUsers: string[]): [string[], string[]] {
   return [users, groups];
 }
 
-function waitFor(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-export async function run(): Promise<void> {
-  const isPost = core.getState(IS_POST_KEY) === "true";
-
-  try {
-    if (isPost) {
-      await runPost();
-    } else {
-      core.saveState(IS_POST_KEY, "true");
-      await runMain();
-    }
-  } catch (error) {
-    core.setFailed(`Action failed with error: ${error}`);
-  }
-}
-
-async function runMain(): Promise<void> {
+async function run(): Promise<void> {
   const config = parseConfig();
   const postState = await setup(config);
   core.saveState(POST_STATE_KEY, JSON.stringify(postState));
   core.debug("Setup done");
 }
 
-async function runPost(): Promise<void> {
-  const savedState = core.getState(POST_STATE_KEY);
-  if (savedState === "") {
-    core.info("Skipping the push, because the setup did not finish.");
-    return;
-  }
-
-  await upload(JSON.parse(savedState) as PostState);
-}
+run().catch((error) => {
+  core.setFailed(`Action failed with error: ${error}`);
+});
