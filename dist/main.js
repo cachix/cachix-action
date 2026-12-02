@@ -22639,39 +22639,47 @@ function getListInput(name, separator) {
   return getInput(name).split(pattern).map((item) => item.trim()).filter((item) => item !== "");
 }
 
-// src/state.ts
-var path4 = __toESM(require("node:path"));
-var POST_STATE_KEY = "postState";
-function pidFilePath(daemonDir) {
-  return path4.join(daemonDir, "daemon.pid");
-}
-function daemonLogPath(daemonDir) {
-  return path4.join(daemonDir, "daemon.log");
-}
-
-// src/util.ts
-function assertNever(value) {
-  throw new Error(`Unhandled case: ${JSON.stringify(value)}`);
-}
-
-// src/main.ts
+// src/config.ts
+var defaultHost = "https://cachix.org";
 function parseConfig() {
   const authToken = getOptionalInput("authToken");
   const signingKey = getOptionalInput("signingKey");
+  const host = parseHost();
   return {
     cacheName: getInput("name", { required: true }),
     extraPullCaches: getListInput("extraPullNames", "comma"),
+    host,
     authToken,
     signingKey,
     addSubstituter: !getBooleanInput("skipAddingSubstituter"),
     cachixArgs: getListInput("cachixArgs", "whitespace"),
-    cachixSource: parseCachixSource(),
+    cachixSource: parseCachixSource(
+      host.kind === "url" ? host.url : defaultHost
+    ),
     push: parsePushIntent({
       hasCredentials: authToken !== void 0 || signingKey !== void 0
     })
   };
 }
-function parseCachixSource() {
+function parseHost() {
+  const host = getOptionalInput("host");
+  if (host === void 0) {
+    return { kind: "inherit" };
+  }
+  let url;
+  try {
+    url = new URL(host);
+  } catch {
+    url = void 0;
+  }
+  if (url?.protocol !== "https:" && url?.protocol !== "http:") {
+    throw new Error(
+      `host must be an http or https URL, for example https://cachix.org. Got: ${host}.`
+    );
+  }
+  return { kind: "url", url: host.replace(/\/+$/, "") };
+}
+function parseCachixSource(installHost) {
   const cachixBin = getOptionalInput("cachixBin");
   const installCommand = getOptionalInput("installCommand");
   const cachixVersion = getOptionalInput("cachixVersion");
@@ -22691,10 +22699,11 @@ function parseCachixSource() {
     return {
       kind: "installVersion",
       version: cachixVersion,
-      reason: "set by cachixVersion"
+      reason: "set by cachixVersion",
+      installHost
     };
   }
-  return { kind: "auto" };
+  return { kind: "auto", installHost };
 }
 function parsePushIntent(options) {
   const skipPush = getBooleanInput("skipPush");
@@ -22715,15 +22724,50 @@ function parsePushIntent(options) {
   }
   return { kind: "built", useDaemon, pushFilter };
 }
+
+// src/state.ts
+var path4 = __toESM(require("node:path"));
+
+// src/util.ts
+function assertNever(value) {
+  throw new Error(`Unhandled case: ${JSON.stringify(value)}`);
+}
+
+// src/state.ts
+function serverArgs(cli, args) {
+  switch (cli.host.kind) {
+    case "inherit":
+      return args;
+    case "url":
+      return ["--host", cli.host.url, ...args];
+    default:
+      return assertNever(cli.host);
+  }
+}
+var POST_STATE_KEY = "postState";
+function pidFilePath(daemonDir) {
+  return path4.join(daemonDir, "daemon.pid");
+}
+function daemonLogPath(daemonDir) {
+  return path4.join(daemonDir, "daemon.log");
+}
+
+// src/main.ts
 async function setup(config) {
-  const cachixBin = await resolveCachixBin(config.cachixSource);
+  const cli = {
+    bin: await resolveCachixBin(config.cachixSource),
+    host: config.host
+  };
   const cachixVersion = await group(
     "Cachix: checking version",
-    () => readCachixVersion(cachixBin)
+    () => readCachixVersion(cli.bin)
   );
   info(`Using Cachix ${cachixVersion ?? "(unknown version)"}.`);
+  if (config.host.kind === "url") {
+    info(`Connecting to the Cachix server at ${config.host.url}.`);
+  }
   if (config.authToken !== void 0) {
-    await exec(cachixBin, ["authtoken", config.authToken]);
+    await exec(cli.bin, ["authtoken", config.authToken]);
   }
   if (config.signingKey !== void 0) {
     exportVariable("CACHIX_SIGNING_KEY", config.signingKey);
@@ -22731,7 +22775,7 @@ async function setup(config) {
   if (config.addSubstituter) {
     await group(
       `Cachix: using cache ${config.cacheName}`,
-      () => exec(cachixBin, ["use", config.cacheName])
+      () => exec(cli.bin, serverArgs(cli, ["use", config.cacheName]))
     );
   } else {
     info(
@@ -22743,16 +22787,16 @@ async function setup(config) {
       `Cachix: using extra caches ${config.extraPullCaches.join(", ")}`,
       async () => {
         for (const cache of config.extraPullCaches) {
-          await exec(cachixBin, ["use", cache]);
+          await exec(cli.bin, serverArgs(cli, ["use", cache]));
         }
       }
     );
   }
   const plan = await planPush(config.push, cachixVersion);
-  const push = await startPush(plan, cachixBin, config);
+  const push = await startPush(plan, cli, config);
   return {
     cacheName: config.cacheName,
-    cachixBin,
+    cli,
     cachixArgs: config.cachixArgs,
     push
   };
@@ -22767,7 +22811,9 @@ async function resolveCachixBin(source) {
       return installCachix(source.command);
     case "installVersion":
       info(`Installing Cachix ${source.version}, ${source.reason}.`);
-      return installCachix(nixEnvInstallCommand(source.version));
+      return installCachix(
+        nixEnvInstallCommand(source.version, source.installHost)
+      );
     case "auto": {
       const cachixOnPath = import_which.default.sync("cachix", { nothrow: true });
       if (cachixOnPath !== null) {
@@ -22777,7 +22823,12 @@ async function resolveCachixBin(source) {
         return cachixOnPath;
       }
       const { version, reason } = await defaultCachixVersionForPlatform();
-      return resolveCachixBin({ kind: "installVersion", version, reason });
+      return resolveCachixBin({
+        kind: "installVersion",
+        version,
+        reason,
+        installHost: source.installHost
+      });
     }
     default:
       return assertNever(source);
@@ -22791,8 +22842,9 @@ async function installCachix(installCommand) {
   info(`Installed the Cachix CLI at ${cachixBin}.`);
   return cachixBin;
 }
-function nixEnvInstallCommand(version) {
-  return `nix-env --quiet -j8 -iA cachix -f https://cachix.org/api/v1/install/${version}`;
+function nixEnvInstallCommand(version, installHost) {
+  const installUrl = `${installHost}/api/v1/install/${version}`;
+  return `nix-env --quiet -j8 -iA cachix -f ${installUrl}`;
 }
 var lastIntelMacCachixVersion = "1.11.1";
 async function defaultCachixVersionForPlatform() {
@@ -22841,7 +22893,7 @@ async function planPush(intent, cachixVersion) {
       return assertNever(intent);
   }
 }
-async function startPush(plan, cachixBin, config) {
+async function startPush(plan, cli, config) {
   const tmpdir2 = process.env["RUNNER_TEMP"] ?? os6.tmpdir();
   switch (plan.kind) {
     case "none":
@@ -22862,12 +22914,12 @@ async function startPush(plan, cachixBin, config) {
     }
     case "daemon": {
       const daemonDir = await startDaemon({
-        cachixBin,
+        cli,
         cacheName: config.cacheName,
         cachixArgs: config.cachixArgs,
         tmpdir: tmpdir2
       });
-      await registerPostBuildHook(cachixBin, daemonDir, plan.pushFilter);
+      await registerPostBuildHook(cli.bin, daemonDir, plan.pushFilter);
       return { kind: "daemon", daemonDir };
     }
     default:
@@ -22875,7 +22927,7 @@ async function startPush(plan, cachixBin, config) {
   }
 }
 async function startDaemon(options) {
-  const { cachixBin, cacheName, cachixArgs, tmpdir: tmpdir2 } = options;
+  const { cli, cacheName, cachixArgs, tmpdir: tmpdir2 } = options;
   const daemonDirPrefix = "cachix";
   const socketName = "daemon.sock";
   let daemonDir = await fs3.mkdtemp(path5.join(tmpdir2, daemonDirPrefix));
@@ -22892,8 +22944,15 @@ async function startDaemon(options) {
   }
   const daemonLog = (0, import_node_fs.openSync)(daemonLogPath(daemonDir), "a");
   const daemon = (0, import_node_child_process.spawn)(
-    cachixBin,
-    ["daemon", "run", "--socket", socketPath, cacheName, ...cachixArgs],
+    cli.bin,
+    serverArgs(cli, [
+      "daemon",
+      "run",
+      "--socket",
+      socketPath,
+      cacheName,
+      ...cachixArgs
+    ]),
     {
       stdio: ["ignore", daemonLog, daemonLog],
       detached: true

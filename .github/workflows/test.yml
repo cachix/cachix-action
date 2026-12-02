@@ -32,6 +32,7 @@ jobs:
           name: cachix-action
           signingKey: "${{ secrets.CACHIX_SIGNING_KEY }}"
           useDaemon: ${{ matrix.useDaemon }}
+          host: https://cachix.org
       - run: nix-build tests
 
   intel-macos-default-version:

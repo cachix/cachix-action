@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Usage: push-paths.sh <cachix> <cache> <preBuildPathsFile> <pushFilter> [cachixArgs...]
-cachix=$1 cache=$2 preBuildPathsFile=$3 pushFilter=$4
-shift 4
+# Usage: push-paths.sh <cachix> <host> <cache> <preBuildPathsFile> <pushFilter> [cachixArgs...]
+cachix=$1 host=$2 cache=$3 preBuildPathsFile=$4 pushFilter=$5
+shift 5
 cachixArgs=("$@")
 
 filterPaths() {
@@ -30,4 +30,8 @@ if [[ -n $pushFilter ]]; then
   pathsToPush=$(filterPaths "$pushFilter" "$pathsToPush")
 fi
 
-echo "$pathsToPush" | "$cachix" push "${cachixArgs[@]}" "$cache"
+if [[ -n $host ]]; then
+  echo "$pathsToPush" | "$cachix" --host "$host" push "${cachixArgs[@]}" "$cache"
+else
+  echo "$pathsToPush" | "$cachix" push "${cachixArgs[@]}" "$cache"
+fi

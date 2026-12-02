@@ -45,10 +45,11 @@ Follow the long-form tutorial on [Continuous Integration with GitHub Actions](ht
 
 ### Cache Configuration
 
-| Input            | Description                                                                     | Required | Default |
-| ---------------- | ------------------------------------------------------------------------------- | -------- | ------- |
-| `name`           | Name of the Cachix cache to pull (substitute) from and optionally push to       | ✓        |         |
-| `extraPullNames` | Comma-separated list of additional Cachix cache names to pull (substitute) from |          |         |
+| Input            | Description                                                                     | Required | Default              |
+| ---------------- | ------------------------------------------------------------------------------- | -------- | -------------------- |
+| `name`           | Name of the Cachix cache to pull (substitute) from and optionally push to       | ✓        |                      |
+| `extraPullNames` | Comma-separated list of additional Cachix cache names to pull (substitute) from |          |                      |
+| `host`           | URL of the Cachix server to connect to                                          |          | `https://cachix.org` |
 
 ### Authentication
 
