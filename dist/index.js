@@ -1,3 +1,4 @@
+"use strict";
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -1364,15 +1365,15 @@ var require_util = __commonJS({
         size: m[3] ? parseInt(m[3]) : null
       } : null;
     }
-    function addListener(obj, name2, listener) {
+    function addListener(obj, name, listener) {
       const listeners = obj[kListeners] ??= [];
-      listeners.push([name2, listener]);
-      obj.on(name2, listener);
+      listeners.push([name, listener]);
+      obj.on(name, listener);
       return obj;
     }
     function removeAllListeners(obj) {
-      for (const [name2, listener] of obj[kListeners] ?? []) {
-        obj.removeListener(name2, listener);
+      for (const [name, listener] of obj[kListeners] ?? []) {
+        obj.removeListener(name, listener);
       }
       obj[kListeners] = null;
     }
@@ -3540,9 +3541,9 @@ var require_data_url = __commonJS({
       assert(mimeType !== "failure");
       const { parameters, essence } = mimeType;
       let serialization = essence;
-      for (let [name2, value] of parameters.entries()) {
+      for (let [name, value] of parameters.entries()) {
         serialization += ";";
-        serialization += name2;
+        serialization += name;
         serialization += "=";
         if (!HTTP_TOKEN_CODEPOINTS.test(value)) {
           value = value.replace(/(\\|")/g, "\\$1");
@@ -3990,11 +3991,11 @@ var require_webidl = __commonJS({
       }
       return V;
     };
-    webidl.converters.TypedArray = function(V, T, prefix, name2, opts) {
+    webidl.converters.TypedArray = function(V, T, prefix, name, opts) {
       if (webidl.util.Type(V) !== "Object" || !types.isTypedArray(V) || V.constructor.name !== T.name) {
         throw webidl.errors.conversionFailed({
           prefix,
-          argument: `${name2} ("${webidl.util.Stringify(V)}")`,
+          argument: `${name} ("${webidl.util.Stringify(V)}")`,
           types: [T.name]
         });
       }
@@ -4012,11 +4013,11 @@ var require_webidl = __commonJS({
       }
       return V;
     };
-    webidl.converters.DataView = function(V, prefix, name2, opts) {
+    webidl.converters.DataView = function(V, prefix, name, opts) {
       if (webidl.util.Type(V) !== "Object" || !types.isDataView(V)) {
         throw webidl.errors.exception({
           header: prefix,
-          message: `${name2} is not a DataView.`
+          message: `${name} is not a DataView.`
         });
       }
       if (opts?.allowShared === false && types.isSharedArrayBuffer(V.buffer)) {
@@ -4033,19 +4034,19 @@ var require_webidl = __commonJS({
       }
       return V;
     };
-    webidl.converters.BufferSource = function(V, prefix, name2, opts) {
+    webidl.converters.BufferSource = function(V, prefix, name, opts) {
       if (types.isAnyArrayBuffer(V)) {
-        return webidl.converters.ArrayBuffer(V, prefix, name2, { ...opts, allowShared: false });
+        return webidl.converters.ArrayBuffer(V, prefix, name, { ...opts, allowShared: false });
       }
       if (types.isTypedArray(V)) {
-        return webidl.converters.TypedArray(V, V.constructor, prefix, name2, { ...opts, allowShared: false });
+        return webidl.converters.TypedArray(V, V.constructor, prefix, name, { ...opts, allowShared: false });
       }
       if (types.isDataView(V)) {
-        return webidl.converters.DataView(V, prefix, name2, { ...opts, allowShared: false });
+        return webidl.converters.DataView(V, prefix, name, { ...opts, allowShared: false });
       }
       throw webidl.errors.conversionFailed({
         prefix,
-        argument: `${name2} ("${webidl.util.Stringify(V)}")`,
+        argument: `${name} ("${webidl.util.Stringify(V)}")`,
         types: ["BufferSource"]
       });
     };
@@ -4489,7 +4490,7 @@ var require_util2 = __commonJS({
       return result;
     }
     var esIteratorPrototype = Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]()));
-    function createIterator(name2, kInternalIterator, keyIndex = 0, valueIndex = 1) {
+    function createIterator(name, kInternalIterator, keyIndex = 0, valueIndex = 1) {
       class FastIterableIterator {
         /** @type {any} */
         #target;
@@ -4510,7 +4511,7 @@ var require_util2 = __commonJS({
         next() {
           if (typeof this !== "object" || this === null || !(#target in this)) {
             throw new TypeError(
-              `'next' called on an object that does not implement interface ${name2} Iterator.`
+              `'next' called on an object that does not implement interface ${name} Iterator.`
             );
           }
           const index = this.#index;
@@ -4549,7 +4550,7 @@ var require_util2 = __commonJS({
           writable: false,
           enumerable: false,
           configurable: true,
-          value: `${name2} Iterator`
+          value: `${name} Iterator`
         },
         next: { writable: true, enumerable: true, configurable: true }
       });
@@ -4557,8 +4558,8 @@ var require_util2 = __commonJS({
         return new FastIterableIterator(target, kind);
       };
     }
-    function iteratorMixin(name2, object, kInternalIterator, keyIndex = 0, valueIndex = 1) {
-      const makeIterator = createIterator(name2, kInternalIterator, keyIndex, valueIndex);
+    function iteratorMixin(name, object, kInternalIterator, keyIndex = 0, valueIndex = 1) {
+      const makeIterator = createIterator(name, kInternalIterator, keyIndex, valueIndex);
       const properties = {
         keys: {
           writable: true,
@@ -4593,10 +4594,10 @@ var require_util2 = __commonJS({
           configurable: true,
           value: function forEach(callbackfn, thisArg = globalThis) {
             webidl.brandCheck(this, object);
-            webidl.argumentLengthCheck(arguments, 1, `${name2}.forEach`);
+            webidl.argumentLengthCheck(arguments, 1, `${name}.forEach`);
             if (typeof callbackfn !== "function") {
               throw new TypeError(
-                `Failed to execute 'forEach' on '${name2}': parameter 1 is not of type 'Function'.`
+                `Failed to execute 'forEach' on '${name}': parameter 1 is not of type 'Function'.`
               );
             }
             for (const { 0: key, 1: value } of makeIterator(this, "key+value")) {
@@ -4848,8 +4849,8 @@ var require_util2 = __commonJS({
       }
       return values;
     }
-    function getDecodeSplit(name2, list) {
-      const value = list.get(name2, true);
+    function getDecodeSplit(name, list) {
+      const value = list.get(name, true);
       if (value === null) {
         return null;
       }
@@ -5036,7 +5037,7 @@ var require_formdata = __commonJS({
         }
         this[kState] = [];
       }
-      append(name2, value, filename = void 0) {
+      append(name, value, filename = void 0) {
         webidl.brandCheck(this, _FormData);
         const prefix = "FormData.append";
         webidl.argumentLengthCheck(arguments, 2, prefix);
@@ -5045,45 +5046,45 @@ var require_formdata = __commonJS({
             "Failed to execute 'append' on 'FormData': parameter 2 is not of type 'Blob'"
           );
         }
-        name2 = webidl.converters.USVString(name2, prefix, "name");
+        name = webidl.converters.USVString(name, prefix, "name");
         value = isBlobLike(value) ? webidl.converters.Blob(value, prefix, "value", { strict: false }) : webidl.converters.USVString(value, prefix, "value");
         filename = arguments.length === 3 ? webidl.converters.USVString(filename, prefix, "filename") : void 0;
-        const entry = makeEntry(name2, value, filename);
+        const entry = makeEntry(name, value, filename);
         this[kState].push(entry);
       }
-      delete(name2) {
+      delete(name) {
         webidl.brandCheck(this, _FormData);
         const prefix = "FormData.delete";
         webidl.argumentLengthCheck(arguments, 1, prefix);
-        name2 = webidl.converters.USVString(name2, prefix, "name");
-        this[kState] = this[kState].filter((entry) => entry.name !== name2);
+        name = webidl.converters.USVString(name, prefix, "name");
+        this[kState] = this[kState].filter((entry) => entry.name !== name);
       }
-      get(name2) {
+      get(name) {
         webidl.brandCheck(this, _FormData);
         const prefix = "FormData.get";
         webidl.argumentLengthCheck(arguments, 1, prefix);
-        name2 = webidl.converters.USVString(name2, prefix, "name");
-        const idx = this[kState].findIndex((entry) => entry.name === name2);
+        name = webidl.converters.USVString(name, prefix, "name");
+        const idx = this[kState].findIndex((entry) => entry.name === name);
         if (idx === -1) {
           return null;
         }
         return this[kState][idx].value;
       }
-      getAll(name2) {
+      getAll(name) {
         webidl.brandCheck(this, _FormData);
         const prefix = "FormData.getAll";
         webidl.argumentLengthCheck(arguments, 1, prefix);
-        name2 = webidl.converters.USVString(name2, prefix, "name");
-        return this[kState].filter((entry) => entry.name === name2).map((entry) => entry.value);
+        name = webidl.converters.USVString(name, prefix, "name");
+        return this[kState].filter((entry) => entry.name === name).map((entry) => entry.value);
       }
-      has(name2) {
+      has(name) {
         webidl.brandCheck(this, _FormData);
         const prefix = "FormData.has";
         webidl.argumentLengthCheck(arguments, 1, prefix);
-        name2 = webidl.converters.USVString(name2, prefix, "name");
-        return this[kState].findIndex((entry) => entry.name === name2) !== -1;
+        name = webidl.converters.USVString(name, prefix, "name");
+        return this[kState].findIndex((entry) => entry.name === name) !== -1;
       }
-      set(name2, value, filename = void 0) {
+      set(name, value, filename = void 0) {
         webidl.brandCheck(this, _FormData);
         const prefix = "FormData.set";
         webidl.argumentLengthCheck(arguments, 2, prefix);
@@ -5092,16 +5093,16 @@ var require_formdata = __commonJS({
             "Failed to execute 'set' on 'FormData': parameter 2 is not of type 'Blob'"
           );
         }
-        name2 = webidl.converters.USVString(name2, prefix, "name");
+        name = webidl.converters.USVString(name, prefix, "name");
         value = isBlobLike(value) ? webidl.converters.Blob(value, prefix, "name", { strict: false }) : webidl.converters.USVString(value, prefix, "name");
         filename = arguments.length === 3 ? webidl.converters.USVString(filename, prefix, "name") : void 0;
-        const entry = makeEntry(name2, value, filename);
-        const idx = this[kState].findIndex((entry2) => entry2.name === name2);
+        const entry = makeEntry(name, value, filename);
+        const idx = this[kState].findIndex((entry2) => entry2.name === name);
         if (idx !== -1) {
           this[kState] = [
             ...this[kState].slice(0, idx),
             entry,
-            ...this[kState].slice(idx + 1).filter((entry2) => entry2.name !== name2)
+            ...this[kState].slice(idx + 1).filter((entry2) => entry2.name !== name)
           ];
         } else {
           this[kState].push(entry);
@@ -5139,7 +5140,7 @@ var require_formdata = __commonJS({
         configurable: true
       }
     });
-    function makeEntry(name2, value, filename) {
+    function makeEntry(name, value, filename) {
       if (typeof value === "string") {
       } else {
         if (!isFileLike(value)) {
@@ -5153,7 +5154,7 @@ var require_formdata = __commonJS({
           value = value instanceof NativeFile ? new File([value], filename, options) : new FileLike(value, filename, options);
         }
       }
-      return { name: name2, value };
+      return { name, value };
     }
     module2.exports = { FormData, makeEntry };
   }
@@ -5232,7 +5233,7 @@ var require_formdata_parser = __commonJS({
         if (result === "failure") {
           return "failure";
         }
-        let { name: name2, filename, contentType, encoding } = result;
+        let { name, filename, contentType, encoding } = result;
         position.position += 2;
         let body;
         {
@@ -5261,22 +5262,22 @@ var require_formdata_parser = __commonJS({
         } else {
           value = utf8DecodeBytes(Buffer.from(body));
         }
-        assert(isUSVString(name2));
+        assert(isUSVString(name));
         assert(typeof value === "string" && isUSVString(value) || isFileLike(value));
-        entryList.push(makeEntry(name2, value, filename));
+        entryList.push(makeEntry(name, value, filename));
       }
     }
     function parseMultipartFormDataHeaders(input, position) {
-      let name2 = null;
+      let name = null;
       let filename = null;
       let contentType = null;
       let encoding = null;
       while (true) {
         if (input[position.position] === 13 && input[position.position + 1] === 10) {
-          if (name2 === null) {
+          if (name === null) {
             return "failure";
           }
-          return { name: name2, filename, contentType, encoding };
+          return { name, filename, contentType, encoding };
         }
         let headerName = collectASequenceOfBytes(
           (char) => char !== 10 && char !== 13 && char !== 58,
@@ -5298,13 +5299,13 @@ var require_formdata_parser = __commonJS({
         );
         switch (bufferToLowerCasedHeaderName(headerName)) {
           case "content-disposition": {
-            name2 = filename = null;
+            name = filename = null;
             if (!bufferStartsWith(input, formDataNameBuffer, position)) {
               return "failure";
             }
             position.position += 17;
-            name2 = parseMultipartFormDataName(input, position);
-            if (name2 === null) {
+            name = parseMultipartFormDataName(input, position);
+            if (name === null) {
               return "failure";
             }
             if (bufferStartsWith(input, filenameBuffer, position)) {
@@ -5361,7 +5362,7 @@ var require_formdata_parser = __commonJS({
     }
     function parseMultipartFormDataName(input, position) {
       assert(input[position.position - 1] === 34);
-      let name2 = collectASequenceOfBytes(
+      let name = collectASequenceOfBytes(
         (char) => char !== 10 && char !== 13 && char !== 34,
         input,
         position
@@ -5371,8 +5372,8 @@ var require_formdata_parser = __commonJS({
       } else {
         position.position++;
       }
-      name2 = new TextDecoder().decode(name2).replace(/%0A/ig, "\n").replace(/%0D/ig, "\r").replace(/%22/g, '"');
-      return name2;
+      name = new TextDecoder().decode(name).replace(/%0A/ig, "\n").replace(/%0D/ig, "\r").replace(/%22/g, '"');
+      return name;
     }
     function collectASequenceOfBytes(condition, input, position) {
       let start = position.position;
@@ -5499,16 +5500,16 @@ Content-Disposition: form-data`;
         const rn = new Uint8Array([13, 10]);
         length = 0;
         let hasUnknownSizeValue = false;
-        for (const [name2, value] of object) {
+        for (const [name, value] of object) {
           if (typeof value === "string") {
-            const chunk2 = textEncoder.encode(prefix + `; name="${escape(normalizeLinefeeds(name2))}"\r
+            const chunk2 = textEncoder.encode(prefix + `; name="${escape(normalizeLinefeeds(name))}"\r
 \r
 ${normalizeLinefeeds(value)}\r
 `);
             blobParts.push(chunk2);
             length += chunk2.byteLength;
           } else {
-            const chunk2 = textEncoder.encode(`${prefix}; name="${escape(normalizeLinefeeds(name2))}"` + (value.name ? `; filename="${escape(value.name)}"` : "") + `\r
+            const chunk2 = textEncoder.encode(`${prefix}; name="${escape(normalizeLinefeeds(name))}"` + (value.name ? `; filename="${escape(value.name)}"` : "") + `\r
 Content-Type: ${value.type || "application/octet-stream"}\r
 \r
 `);
@@ -5652,8 +5653,8 @@ Content-Type: ${value.type || "application/octet-stream"}\r
                 case "application/x-www-form-urlencoded": {
                   const entries = new URLSearchParams(value.toString());
                   const fd = new FormData();
-                  for (const [name2, value2] of entries) {
-                    fd.append(name2, value2);
+                  for (const [name, value2] of entries) {
+                    fd.append(name, value2);
                   }
                   return fd;
                 }
@@ -6909,13 +6910,13 @@ var require_client_h2 = __commonJS({
     } = http2;
     function parseH2Headers(headers) {
       const result = [];
-      for (const [name2, value] of Object.entries(headers)) {
+      for (const [name, value] of Object.entries(headers)) {
         if (Array.isArray(value)) {
           for (const subvalue of value) {
-            result.push(Buffer.from(name2), Buffer.from(subvalue));
+            result.push(Buffer.from(name), Buffer.from(subvalue));
           }
         } else {
-          result.push(Buffer.from(name2), Buffer.from(value));
+          result.push(Buffer.from(name), Buffer.from(value));
         }
       }
       return result;
@@ -7559,8 +7560,8 @@ var require_redirect_handler = __commonJS({
         return true;
       }
       if (unknownOrigin && (header.length === 13 || header.length === 6 || header.length === 19)) {
-        const name2 = util.headerNameToString(header);
-        return name2 === "authorization" || name2 === "cookie" || name2 === "proxy-authorization";
+        const name = util.headerNameToString(header);
+        return name === "authorization" || name === "cookie" || name === "proxy-authorization";
       }
       return false;
     }
@@ -10813,13 +10814,13 @@ var require_mock_utils = __commonJS({
       for (let i = 0; i < keys.length; ++i) {
         const key = keys[i];
         const value = data[key];
-        const name2 = Buffer.from(`${key}`);
+        const name = Buffer.from(`${key}`);
         if (Array.isArray(value)) {
           for (let j = 0; j < value.length; ++j) {
-            result.push(name2, Buffer.from(`${value[j]}`));
+            result.push(name, Buffer.from(`${value[j]}`));
           }
         } else {
-          result.push(name2, Buffer.from(`${value}`));
+          result.push(name, Buffer.from(`${value}`));
         }
       }
       return result;
@@ -11969,12 +11970,12 @@ var require_headers = __commonJS({
         });
       }
     }
-    function appendHeader(headers, name2, value) {
+    function appendHeader(headers, name, value) {
       value = headerValueNormalize(value);
-      if (!isValidHeaderName(name2)) {
+      if (!isValidHeaderName(name)) {
         throw webidl.errors.invalidArgument({
           prefix: "Headers.append",
-          value: name2,
+          value: name,
           type: "header name"
         });
       } else if (!isValidHeaderValue(value)) {
@@ -11987,7 +11988,7 @@ var require_headers = __commonJS({
       if (getHeadersGuard(headers) === "immutable") {
         throw new TypeError("immutable");
       }
-      return getHeadersList(headers).append(name2, value, false);
+      return getHeadersList(headers).append(name, value, false);
     }
     function compareHeaderName(a, b) {
       return a[0] < b[0] ? -1 : 1;
@@ -12010,8 +12011,8 @@ var require_headers = __commonJS({
        * @param {string} name
        * @param {boolean} isLowerCase
        */
-      contains(name2, isLowerCase) {
-        return this[kHeadersMap].has(isLowerCase ? name2 : name2.toLowerCase());
+      contains(name, isLowerCase) {
+        return this[kHeadersMap].has(isLowerCase ? name : name.toLowerCase());
       }
       clear() {
         this[kHeadersMap].clear();
@@ -12024,9 +12025,9 @@ var require_headers = __commonJS({
        * @param {string} value
        * @param {boolean} isLowerCase
        */
-      append(name2, value, isLowerCase) {
+      append(name, value, isLowerCase) {
         this[kHeadersSortedMap] = null;
-        const lowercaseName = isLowerCase ? name2 : name2.toLowerCase();
+        const lowercaseName = isLowerCase ? name : name.toLowerCase();
         const exists2 = this[kHeadersMap].get(lowercaseName);
         if (exists2) {
           const delimiter2 = lowercaseName === "cookie" ? "; " : ", ";
@@ -12035,7 +12036,7 @@ var require_headers = __commonJS({
             value: `${exists2.value}${delimiter2}${value}`
           });
         } else {
-          this[kHeadersMap].set(lowercaseName, { name: name2, value });
+          this[kHeadersMap].set(lowercaseName, { name, value });
         }
         if (lowercaseName === "set-cookie") {
           (this.cookies ??= []).push(value);
@@ -12047,26 +12048,26 @@ var require_headers = __commonJS({
        * @param {string} value
        * @param {boolean} isLowerCase
        */
-      set(name2, value, isLowerCase) {
+      set(name, value, isLowerCase) {
         this[kHeadersSortedMap] = null;
-        const lowercaseName = isLowerCase ? name2 : name2.toLowerCase();
+        const lowercaseName = isLowerCase ? name : name.toLowerCase();
         if (lowercaseName === "set-cookie") {
           this.cookies = [value];
         }
-        this[kHeadersMap].set(lowercaseName, { name: name2, value });
+        this[kHeadersMap].set(lowercaseName, { name, value });
       }
       /**
        * @see https://fetch.spec.whatwg.org/#concept-header-list-delete
        * @param {string} name
        * @param {boolean} isLowerCase
        */
-      delete(name2, isLowerCase) {
+      delete(name, isLowerCase) {
         this[kHeadersSortedMap] = null;
-        if (!isLowerCase) name2 = name2.toLowerCase();
-        if (name2 === "set-cookie") {
+        if (!isLowerCase) name = name.toLowerCase();
+        if (name === "set-cookie") {
           this.cookies = null;
         }
-        this[kHeadersMap].delete(name2);
+        this[kHeadersMap].delete(name);
       }
       /**
        * @see https://fetch.spec.whatwg.org/#concept-header-list-get
@@ -12074,19 +12075,19 @@ var require_headers = __commonJS({
        * @param {boolean} isLowerCase
        * @returns {string | null}
        */
-      get(name2, isLowerCase) {
-        return this[kHeadersMap].get(isLowerCase ? name2 : name2.toLowerCase())?.value ?? null;
+      get(name, isLowerCase) {
+        return this[kHeadersMap].get(isLowerCase ? name : name.toLowerCase())?.value ?? null;
       }
       *[Symbol.iterator]() {
-        for (const { 0: name2, 1: { value } } of this[kHeadersMap]) {
-          yield [name2, value];
+        for (const { 0: name, 1: { value } } of this[kHeadersMap]) {
+          yield [name, value];
         }
       }
       get entries() {
         const headers = {};
         if (this[kHeadersMap].size !== 0) {
-          for (const { name: name2, value } of this[kHeadersMap].values()) {
-            headers[name2] = value;
+          for (const { name, value } of this[kHeadersMap].values()) {
+            headers[name] = value;
           }
         }
         return headers;
@@ -12097,13 +12098,13 @@ var require_headers = __commonJS({
       get entriesList() {
         const headers = [];
         if (this[kHeadersMap].size !== 0) {
-          for (const { 0: lowerName, 1: { name: name2, value } } of this[kHeadersMap]) {
+          for (const { 0: lowerName, 1: { name, value } } of this[kHeadersMap]) {
             if (lowerName === "set-cookie") {
               for (const cookie of this.cookies) {
-                headers.push([name2, cookie]);
+                headers.push([name, cookie]);
               }
             } else {
-              headers.push([name2, value]);
+              headers.push([name, value]);
             }
           }
         }
@@ -12149,8 +12150,8 @@ var require_headers = __commonJS({
           return array;
         } else {
           let i = 0;
-          for (const { 0: name2, 1: { value } } of this[kHeadersMap]) {
-            array[i++] = [name2, value];
+          for (const { 0: name, 1: { value } } of this[kHeadersMap]) {
+            array[i++] = [name, value];
             assert(value !== null);
           }
           return array.sort(compareHeaderName);
@@ -12173,77 +12174,77 @@ var require_headers = __commonJS({
         }
       }
       // https://fetch.spec.whatwg.org/#dom-headers-append
-      append(name2, value) {
+      append(name, value) {
         webidl.brandCheck(this, _Headers);
         webidl.argumentLengthCheck(arguments, 2, "Headers.append");
         const prefix = "Headers.append";
-        name2 = webidl.converters.ByteString(name2, prefix, "name");
+        name = webidl.converters.ByteString(name, prefix, "name");
         value = webidl.converters.ByteString(value, prefix, "value");
-        return appendHeader(this, name2, value);
+        return appendHeader(this, name, value);
       }
       // https://fetch.spec.whatwg.org/#dom-headers-delete
-      delete(name2) {
+      delete(name) {
         webidl.brandCheck(this, _Headers);
         webidl.argumentLengthCheck(arguments, 1, "Headers.delete");
         const prefix = "Headers.delete";
-        name2 = webidl.converters.ByteString(name2, prefix, "name");
-        if (!isValidHeaderName(name2)) {
+        name = webidl.converters.ByteString(name, prefix, "name");
+        if (!isValidHeaderName(name)) {
           throw webidl.errors.invalidArgument({
             prefix: "Headers.delete",
-            value: name2,
+            value: name,
             type: "header name"
           });
         }
         if (this.#guard === "immutable") {
           throw new TypeError("immutable");
         }
-        if (!this.#headersList.contains(name2, false)) {
+        if (!this.#headersList.contains(name, false)) {
           return;
         }
-        this.#headersList.delete(name2, false);
+        this.#headersList.delete(name, false);
       }
       // https://fetch.spec.whatwg.org/#dom-headers-get
-      get(name2) {
+      get(name) {
         webidl.brandCheck(this, _Headers);
         webidl.argumentLengthCheck(arguments, 1, "Headers.get");
         const prefix = "Headers.get";
-        name2 = webidl.converters.ByteString(name2, prefix, "name");
-        if (!isValidHeaderName(name2)) {
+        name = webidl.converters.ByteString(name, prefix, "name");
+        if (!isValidHeaderName(name)) {
           throw webidl.errors.invalidArgument({
             prefix,
-            value: name2,
+            value: name,
             type: "header name"
           });
         }
-        return this.#headersList.get(name2, false);
+        return this.#headersList.get(name, false);
       }
       // https://fetch.spec.whatwg.org/#dom-headers-has
-      has(name2) {
+      has(name) {
         webidl.brandCheck(this, _Headers);
         webidl.argumentLengthCheck(arguments, 1, "Headers.has");
         const prefix = "Headers.has";
-        name2 = webidl.converters.ByteString(name2, prefix, "name");
-        if (!isValidHeaderName(name2)) {
+        name = webidl.converters.ByteString(name, prefix, "name");
+        if (!isValidHeaderName(name)) {
           throw webidl.errors.invalidArgument({
             prefix,
-            value: name2,
+            value: name,
             type: "header name"
           });
         }
-        return this.#headersList.contains(name2, false);
+        return this.#headersList.contains(name, false);
       }
       // https://fetch.spec.whatwg.org/#dom-headers-set
-      set(name2, value) {
+      set(name, value) {
         webidl.brandCheck(this, _Headers);
         webidl.argumentLengthCheck(arguments, 2, "Headers.set");
         const prefix = "Headers.set";
-        name2 = webidl.converters.ByteString(name2, prefix, "name");
+        name = webidl.converters.ByteString(name, prefix, "name");
         value = webidl.converters.ByteString(value, prefix, "value");
         value = headerValueNormalize(value);
-        if (!isValidHeaderName(name2)) {
+        if (!isValidHeaderName(name)) {
           throw webidl.errors.invalidArgument({
             prefix,
-            value: name2,
+            value: name,
             type: "header name"
           });
         } else if (!isValidHeaderValue(value)) {
@@ -12256,7 +12257,7 @@ var require_headers = __commonJS({
         if (this.#guard === "immutable") {
           throw new TypeError("immutable");
         }
-        this.#headersList.set(name2, value, false);
+        this.#headersList.set(name, value, false);
       }
       // https://fetch.spec.whatwg.org/#dom-headers-getsetcookie
       getSetCookie() {
@@ -12279,13 +12280,13 @@ var require_headers = __commonJS({
           return this.#headersList[kHeadersSortedMap] = names;
         }
         for (let i = 0; i < names.length; ++i) {
-          const { 0: name2, 1: value } = names[i];
-          if (name2 === "set-cookie") {
+          const { 0: name, 1: value } = names[i];
+          if (name === "set-cookie") {
             for (let j = 0; j < cookies.length; ++j) {
-              headers.push([name2, cookies[j]]);
+              headers.push([name, cookies[j]]);
             }
           } else {
-            headers.push([name2, value]);
+            headers.push([name, value]);
           }
         }
         return this.#headersList[kHeadersSortedMap] = headers;
@@ -12705,23 +12706,23 @@ var require_response = __commonJS({
     webidl.converters.URLSearchParams = webidl.interfaceConverter(
       URLSearchParams
     );
-    webidl.converters.XMLHttpRequestBodyInit = function(V, prefix, name2) {
+    webidl.converters.XMLHttpRequestBodyInit = function(V, prefix, name) {
       if (typeof V === "string") {
-        return webidl.converters.USVString(V, prefix, name2);
+        return webidl.converters.USVString(V, prefix, name);
       }
       if (isBlobLike(V)) {
-        return webidl.converters.Blob(V, prefix, name2, { strict: false });
+        return webidl.converters.Blob(V, prefix, name, { strict: false });
       }
       if (ArrayBuffer.isView(V) || types.isArrayBuffer(V)) {
-        return webidl.converters.BufferSource(V, prefix, name2);
+        return webidl.converters.BufferSource(V, prefix, name);
       }
       if (util.isFormDataLike(V)) {
-        return webidl.converters.FormData(V, prefix, name2, { strict: false });
+        return webidl.converters.FormData(V, prefix, name, { strict: false });
       }
       if (V instanceof URLSearchParams) {
-        return webidl.converters.URLSearchParams(V, prefix, name2);
+        return webidl.converters.URLSearchParams(V, prefix, name);
       }
-      return webidl.converters.DOMString(V, prefix, name2);
+      return webidl.converters.DOMString(V, prefix, name);
     };
     webidl.converters.BodyInit = function(V, prefix, argument) {
       if (V instanceof ReadableStream) {
@@ -13092,8 +13093,8 @@ var require_request2 = __commonJS({
           const headers = init.headers !== void 0 ? init.headers : new HeadersList(headersList);
           headersList.clear();
           if (headers instanceof HeadersList) {
-            for (const { name: name2, value } of headers.rawValues()) {
-              headersList.append(name2, value, false);
+            for (const { name, value } of headers.rawValues()) {
+              headersList.append(name, value, false);
             }
             headersList.cookies = headers.cookies;
           } else {
@@ -16097,9 +16098,9 @@ var require_util6 = __commonJS({
       }
       return false;
     }
-    function validateCookieName(name2) {
-      for (let i = 0; i < name2.length; ++i) {
-        const code = name2.charCodeAt(i);
+    function validateCookieName(name) {
+      for (let i = 0; i < name.length; ++i) {
+        const code = name.charCodeAt(i);
         if (code < 33 || // exclude CTLs (0-31), SP and HT
         code > 126 || // exclude non-ascii and DEL
         code === 34 || // "
@@ -16306,7 +16307,7 @@ var require_parse = __commonJS({
       }
       let nameValuePair = "";
       let unparsedAttributes = "";
-      let name2 = "";
+      let name = "";
       let value = "";
       if (header.includes(";")) {
         const position = { position: 0 };
@@ -16319,20 +16320,20 @@ var require_parse = __commonJS({
         value = nameValuePair;
       } else {
         const position = { position: 0 };
-        name2 = collectASequenceOfCodePointsFast(
+        name = collectASequenceOfCodePointsFast(
           "=",
           nameValuePair,
           position
         );
         value = nameValuePair.slice(position.position + 1);
       }
-      name2 = name2.trim();
+      name = name.trim();
       value = value.trim();
-      if (name2.length + value.length > maxNameValuePairSize) {
+      if (name.length + value.length > maxNameValuePairSize) {
         return null;
       }
       return {
-        name: name2,
+        name,
         value,
         ...parseUnparsedAttributes(unparsedAttributes)
       };
@@ -16445,19 +16446,19 @@ var require_cookies = __commonJS({
         return out;
       }
       for (const piece of cookie.split(";")) {
-        const [name2, ...value] = piece.split("=");
-        out[name2.trim()] = value.join("=");
+        const [name, ...value] = piece.split("=");
+        out[name.trim()] = value.join("=");
       }
       return out;
     }
-    function deleteCookie(headers, name2, attributes) {
+    function deleteCookie(headers, name, attributes) {
       webidl.brandCheck(headers, Headers2, { strict: false });
       const prefix = "deleteCookie";
       webidl.argumentLengthCheck(arguments, 2, prefix);
-      name2 = webidl.converters.DOMString(name2, prefix, "name");
+      name = webidl.converters.DOMString(name, prefix, "name");
       attributes = webidl.converters.DeleteCookieAttributes(attributes);
       setCookie(headers, {
-        name: name2,
+        name,
         value: "",
         expires: /* @__PURE__ */ new Date(0),
         ...attributes
@@ -17019,9 +17020,9 @@ var require_util7 = __commonJS({
       const extensionList = /* @__PURE__ */ new Map();
       while (position.position < extensions.length) {
         const pair = collectASequenceOfCodePointsFast(";", extensions, position);
-        const [name2, value = ""] = pair.split("=");
+        const [name, value = ""] = pair.split("=");
         extensionList.set(
-          removeHTTPWhitespace(name2, true, false),
+          removeHTTPWhitespace(name, true, false),
           removeHTTPWhitespace(value, false, true)
         );
         position.position++;
@@ -19704,11 +19705,11 @@ var require_re = __commonJS({
       }
       return value;
     };
-    var createToken = (name2, value, isGlobal) => {
+    var createToken = (name, value, isGlobal) => {
       const safe = makeSafeRegex(value);
       const index = R++;
-      debug2(name2, index, value);
-      t[name2] = index;
+      debug2(name, index, value);
+      t[name] = index;
       src[index] = value;
       safeSrc[index] = safe;
       re[index] = new RegExp(value, isGlobal ? "g" : void 0);
@@ -21658,8 +21659,8 @@ function issueCommand(command, properties, message) {
   const cmd = new Command(command, properties, message);
   process.stdout.write(cmd.toString() + os.EOL);
 }
-function issue(name2, message = "") {
-  issueCommand(name2, {}, message);
+function issue(name, message = "") {
+  issueCommand(name, {}, message);
 }
 var CMD_STRING = "::";
 var Command = class {
@@ -22826,34 +22827,34 @@ var ExitCode;
   ExitCode2[ExitCode2["Success"] = 0] = "Success";
   ExitCode2[ExitCode2["Failure"] = 1] = "Failure";
 })(ExitCode || (ExitCode = {}));
-function exportVariable(name2, val) {
+function exportVariable(name, val) {
   const convertedVal = toCommandValue(val);
-  process.env[name2] = convertedVal;
+  process.env[name] = convertedVal;
   const filePath = process.env["GITHUB_ENV"] || "";
   if (filePath) {
-    return issueFileCommand("ENV", prepareKeyValueMessage(name2, val));
+    return issueFileCommand("ENV", prepareKeyValueMessage(name, val));
   }
-  issueCommand("set-env", { name: name2 }, convertedVal);
+  issueCommand("set-env", { name }, convertedVal);
 }
-function getInput(name2, options) {
-  const val = process.env[`INPUT_${name2.replace(/ /g, "_").toUpperCase()}`] || "";
+function getInput(name, options) {
+  const val = process.env[`INPUT_${name.replace(/ /g, "_").toUpperCase()}`] || "";
   if (options && options.required && !val) {
-    throw new Error(`Input required and not supplied: ${name2}`);
+    throw new Error(`Input required and not supplied: ${name}`);
   }
   if (options && options.trimWhitespace === false) {
     return val;
   }
   return val.trim();
 }
-function getBooleanInput(name2, options) {
+function getBooleanInput(name, options) {
   const trueValue = ["true", "True", "TRUE"];
   const falseValue = ["false", "False", "FALSE"];
-  const val = getInput(name2, options);
+  const val = getInput(name, options);
   if (trueValue.includes(val))
     return true;
   if (falseValue.includes(val))
     return false;
-  throw new TypeError(`Input does not meet YAML 1.2 "Core Schema" specification: ${name2}
+  throw new TypeError(`Input does not meet YAML 1.2 "Core Schema" specification: ${name}
 Support boolean input list: \`true | True | TRUE | false | False | FALSE\``);
 }
 function setFailed(message) {
@@ -22872,15 +22873,15 @@ function warning(message, properties = {}) {
 function info(message) {
   process.stdout.write(message + os5.EOL);
 }
-function startGroup(name2) {
-  issue("group", name2);
+function startGroup(name) {
+  issue("group", name);
 }
 function endGroup() {
   issue("endgroup");
 }
-function group(name2, fn) {
+function group(name, fn) {
   return __awaiter6(this, void 0, void 0, function* () {
-    startGroup(name2);
+    startGroup(name);
     let result;
     try {
       result = yield fn();
@@ -22890,15 +22891,15 @@ function group(name2, fn) {
     return result;
   });
 }
-function saveState(name2, value) {
+function saveState(name, value) {
   const filePath = process.env["GITHUB_STATE"] || "";
   if (filePath) {
-    return issueFileCommand("STATE", prepareKeyValueMessage(name2, value));
+    return issueFileCommand("STATE", prepareKeyValueMessage(name, value));
   }
-  issueCommand("save-state", { name: name2 }, toCommandValue(value));
+  issueCommand("save-state", { name }, toCommandValue(value));
 }
-function getState(name2) {
-  return process.env[`STATE_${name2}`] || "";
+function getState(name) {
+  return process.env[`STATE_${name}`] || "";
 }
 
 // src/main.ts
@@ -22910,19 +22911,163 @@ var path4 = __toESM(require("node:path"));
 var import_tail = __toESM(require_tail());
 var import_which = __toESM(require_lib());
 var import_semver = __toESM(require_semver2());
-var name = getInput("name", { required: true });
-var extraPullNames = getInput("extraPullNames");
-var signingKey = getInput("signingKey");
-var authToken = getInput("authToken");
-var skipPush = getBooleanInput("skipPush");
-var pathsToPush = getInput("pathsToPush");
-var pushFilter = getInput("pushFilter");
-var cachixArgs = getInput("cachixArgs");
-var skipAddingSubstituter = getBooleanInput("skipAddingSubstituter");
-var useDaemon = getBooleanInput("useDaemon");
-var cachixBinInput = getInput("cachixBin");
-var cachixVersionInput = getInput("cachixVersion");
-var installCommandInput = getInput("installCommand");
+
+// src/inputs.ts
+function getOptionalInput(name) {
+  const value = getInput(name);
+  return value === "" ? void 0 : value;
+}
+function getListInput(name, separator) {
+  const pattern = separator === "comma" ? "," : /\s+/;
+  return getInput(name).split(pattern).map((item) => item.trim()).filter((item) => item !== "");
+}
+
+// src/main.ts
+function assertNever(value) {
+  throw new Error(`Unhandled case: ${JSON.stringify(value)}`);
+}
+function parseConfig() {
+  const authToken = getOptionalInput("authToken");
+  const signingKey = getOptionalInput("signingKey");
+  return {
+    cacheName: getInput("name", { required: true }),
+    extraPullCaches: getListInput("extraPullNames", "comma"),
+    authToken,
+    signingKey,
+    addSubstituter: !getBooleanInput("skipAddingSubstituter"),
+    cachixArgs: getListInput("cachixArgs", "whitespace"),
+    cachixSource: parseCachixSource(),
+    push: parsePushIntent({
+      hasCredentials: authToken !== void 0 || signingKey !== void 0
+    })
+  };
+}
+function parseCachixSource() {
+  const cachixBin = getOptionalInput("cachixBin");
+  const installCommand = getOptionalInput("installCommand");
+  const cachixVersion = getOptionalInput("cachixVersion");
+  const set = Object.entries({ cachixBin, installCommand, cachixVersion }).filter(([, value]) => value !== void 0).map(([input]) => input);
+  if (set.length > 1) {
+    throw new Error(
+      `Set only one of cachixBin, installCommand and cachixVersion. Got: ${set.join(", ")}.`
+    );
+  }
+  if (cachixBin !== void 0) {
+    return { kind: "bin", path: cachixBin };
+  }
+  if (installCommand !== void 0) {
+    return { kind: "installCommand", command: installCommand };
+  }
+  if (cachixVersion !== void 0) {
+    return {
+      kind: "installVersion",
+      version: cachixVersion,
+      reason: "set by cachixVersion"
+    };
+  }
+  return { kind: "auto" };
+}
+function parsePushIntent(options) {
+  const skipPush = getBooleanInput("skipPush");
+  const useDaemon = getBooleanInput("useDaemon");
+  const pathsToPush = getListInput("pathsToPush", "whitespace");
+  const pushFilter = getOptionalInput("pushFilter");
+  if (pathsToPush.length > 0 && pushFilter !== void 0) {
+    throw new Error("Set only one of pathsToPush and pushFilter.");
+  }
+  if (skipPush) {
+    return { kind: "none", reason: "skipPush" };
+  }
+  if (!options.hasCredentials) {
+    return { kind: "none", reason: "noCredentials" };
+  }
+  if (pathsToPush.length > 0) {
+    return { kind: "paths", paths: pathsToPush };
+  }
+  return { kind: "built", useDaemon, pushFilter };
+}
+var defaultStoreScanCachixArgs = ["-j8"];
+var POST_STATE_KEY = "postState";
+var IS_POST_KEY = "isPost";
+async function setup(config) {
+  const cachixBin = await resolveCachixBin(config.cachixSource);
+  const cachixVersion = await group(
+    "Cachix: checking version",
+    () => readCachixVersion(cachixBin)
+  );
+  info(`Using Cachix ${cachixVersion ?? "(unknown version)"}.`);
+  if (config.authToken !== void 0) {
+    await exec(cachixBin, ["authtoken", config.authToken]);
+  }
+  if (config.signingKey !== void 0) {
+    exportVariable("CACHIX_SIGNING_KEY", config.signingKey);
+  }
+  if (config.addSubstituter) {
+    await group(
+      `Cachix: using cache ${config.cacheName}`,
+      () => exec(cachixBin, ["use", config.cacheName])
+    );
+  } else {
+    info(
+      "Not adding the Cachix cache to substituters, because skipAddingSubstituter is set."
+    );
+  }
+  if (config.extraPullCaches.length > 0) {
+    await group(
+      `Cachix: using extra caches ${config.extraPullCaches.join(", ")}`,
+      async () => {
+        for (const cache of config.extraPullCaches) {
+          await exec(cachixBin, ["use", cache]);
+        }
+      }
+    );
+  }
+  const plan = await planPush(config.push, cachixVersion);
+  const push = await startPush(plan, cachixBin, config);
+  return {
+    cachixBin,
+    cacheName: config.cacheName,
+    cachixArgs: config.cachixArgs,
+    push
+  };
+}
+async function resolveCachixBin(source) {
+  switch (source.kind) {
+    case "bin":
+      info(`Using the Cachix CLI at ${source.path}, set by cachixBin.`);
+      return source.path;
+    case "installCommand":
+      info("Installing the Cachix CLI with installCommand.");
+      return installCachix(source.command);
+    case "installVersion":
+      info(`Installing Cachix ${source.version}, ${source.reason}.`);
+      return installCachix(nixEnvInstallCommand(source.version));
+    case "auto": {
+      const cachixOnPath = import_which.default.sync("cachix", { nothrow: true });
+      if (cachixOnPath !== null) {
+        info(
+          `Using the Cachix CLI found on PATH at ${cachixOnPath}. Skipping the installation.`
+        );
+        return cachixOnPath;
+      }
+      const { version, reason } = await defaultCachixVersionForPlatform();
+      return resolveCachixBin({ kind: "installVersion", version, reason });
+    }
+    default:
+      return assertNever(source);
+  }
+}
+async function installCachix(installCommand) {
+  const cachixBin = await group("Cachix: installing", async () => {
+    await exec("bash", ["-c", installCommand]);
+    return import_which.default.sync("cachix");
+  });
+  info(`Installed the Cachix CLI at ${cachixBin}.`);
+  return cachixBin;
+}
+function nixEnvInstallCommand(version) {
+  return `nix-env --quiet -j8 -iA cachix -f https://cachix.org/api/v1/install/${version}`;
+}
 var lastIntelMacCachixVersion = "1.11.1";
 async function defaultCachixVersionForPlatform() {
   const isIntelMac = process.platform === "darwin" && process.arch === "x64";
@@ -22936,252 +23081,199 @@ async function defaultCachixVersionForPlatform() {
   const { version } = JSON.parse(await fs3.readFile(versionFile, "utf8"));
   return { version, reason: "the default version pinned by this release" };
 }
-async function resolveCachixBin() {
-  if (cachixBinInput !== "") {
-    info(`Using the Cachix CLI at ${cachixBinInput}, set by cachixBin.`);
-    return cachixBinInput;
-  }
-  const cachixOnPath = import_which.default.sync("cachix", { nothrow: true });
-  if (cachixOnPath) {
-    info(
-      `Using the Cachix CLI found on PATH at ${cachixOnPath}. Skipping the installation.`
-    );
-    return cachixOnPath;
-  }
-  const installCommand = await chooseInstallCommand();
-  const installedCachixBin = await group(
-    "Cachix: installing",
-    async () => {
-      await exec("bash", ["-c", installCommand]);
-      return import_which.default.sync("cachix");
-    }
-  );
-  info(`Installed the Cachix CLI at ${installedCachixBin}.`);
-  return installedCachixBin;
+async function readCachixVersion(cachixBin) {
+  const output = await execToVariable(cachixBin, ["--version"]);
+  return import_semver.default.coerce(output.split(" ")[1]);
 }
-async function chooseInstallCommand() {
-  if (installCommandInput !== "") {
-    info("Installing the Cachix CLI with installCommand.");
-    if (cachixVersionInput !== "") {
-      warning("Ignoring cachixVersion, because installCommand is set.");
-    }
-    return installCommandInput;
-  }
-  const { version, reason } = cachixVersionInput !== "" ? { version: cachixVersionInput, reason: "set by cachixVersion" } : await defaultCachixVersionForPlatform();
-  info(`Installing Cachix ${version}, ${reason}.`);
-  return `nix-env --quiet -j8 -iA cachix -f https://cachix.org/api/v1/install/${version}`;
-}
-var ENV_CACHIX_DAEMON_DIR = "CACHIX_DAEMON_DIR";
-async function setup() {
-  const cachixBin = await resolveCachixBin();
-  saveState("cachixBin", cachixBin);
-  const cachixVersion = await group(
-    "Cachix: checking version",
-    () => execToVariable(cachixBin, ["--version"]).then(
-      (res) => import_semver.default.coerce(res.split(" ")[1])
-    )
-  );
-  info(`Using Cachix ${cachixVersion ?? "(unknown version)"}.`);
-  if (authToken !== "") {
-    await exec(cachixBin, ["authtoken", authToken]);
-  }
-  if (signingKey !== "") {
-    exportVariable("CACHIX_SIGNING_KEY", signingKey);
-  }
-  let hasPushTokens = signingKey !== "" || authToken !== "";
-  saveState("hasPushTokens", hasPushTokens);
-  if (skipAddingSubstituter) {
-    info(
-      "Not adding Cachix cache to substituters as skipAddingSubstituter is set to true"
-    );
-  } else {
-    startGroup(`Cachix: using cache ` + name);
-    await exec(cachixBin, ["use", name]);
-    endGroup();
-  }
-  if (extraPullNames != "") {
-    startGroup(`Cachix: using extra caches ` + extraPullNames);
-    const extraPullNameList = extraPullNames.split(",");
-    for (let itemName of extraPullNameList) {
-      const trimmedItemName = itemName.trim();
-      await exec(cachixBin, ["use", trimmedItemName]);
-    }
-    endGroup();
-  }
-  let pushMode = "None" /* None */;
-  if (hasPushTokens && !skipPush) {
-    if (pathsToPush) {
-      pushMode = "PushPaths" /* PushPaths */;
-    } else if (useDaemon) {
-      let supportsDaemonInterface = cachixVersion ? import_semver.default.gte(cachixVersion, "1.7.0") : false;
-      let supportsPostBuildHook = await isTrustedUser();
-      if (!supportsDaemonInterface) {
+async function planPush(intent, cachixVersion) {
+  switch (intent.kind) {
+    case "none":
+      return { kind: "none", reason: intent.reason };
+    case "paths":
+      return { kind: "paths", paths: intent.paths };
+    case "built": {
+      const { useDaemon, pushFilter } = intent;
+      if (!useDaemon) {
+        return { kind: "storeScan", pushFilter };
+      }
+      const supportsDaemon = cachixVersion !== null && import_semver.default.gte(cachixVersion, "1.7.0");
+      if (!supportsDaemon) {
         warning(
           `Cachix Daemon is not supported by this version of Cachix (${cachixVersion}). Ignoring the 'useDaemon' option.`
         );
+        return { kind: "storeScan", pushFilter };
       }
-      if (!supportsPostBuildHook) {
+      if (!await isTrustedUser()) {
         warning(
           "This user is not allowed to set the post-build-hook. Ignoring the 'useDaemon' option."
         );
+        return { kind: "storeScan", pushFilter };
       }
-      pushMode = supportsDaemonInterface && supportsPostBuildHook ? "Daemon" /* Daemon */ : "StoreScan" /* StoreScan */;
-    } else {
-      pushMode = "StoreScan" /* StoreScan */;
+      return { kind: "daemon", pushFilter };
     }
+    default:
+      return assertNever(intent);
   }
-  saveState("pushMode", pushMode);
+}
+async function startPush(plan, cachixBin, config) {
   const tmpdir2 = process.env["RUNNER_TEMP"] ?? os6.tmpdir();
-  switch (pushMode) {
-    case "Daemon" /* Daemon */: {
-      const daemonDirPrefix = "cachix";
-      const socketName = "daemon.sock";
-      let daemonDir = await fs3.mkdtemp(path4.join(tmpdir2, daemonDirPrefix));
-      let socketPath = path4.join(daemonDir, socketName);
-      const maxSocketPathLen = os6.platform() === "linux" ? 108 : 104;
-      if (socketPath.length > maxSocketPathLen) {
-        const oldSocketPath = socketPath;
-        await fs3.rm(daemonDir, { recursive: true });
-        daemonDir = await fs3.mkdtemp(path4.join(os6.tmpdir(), daemonDirPrefix));
-        socketPath = path4.join(daemonDir, socketName);
-        warning(
-          `Socket path too long (${oldSocketPath.length} > ${maxSocketPathLen} chars), using shorter path: ${oldSocketPath} -> ${socketPath}`
-        );
-      }
-      const daemonLog = (0, import_node_fs.openSync)(`${daemonDir}/daemon.log`, "a");
-      const daemon = (0, import_node_child_process.spawn)(
-        cachixBin,
-        [
-          "daemon",
-          "run",
-          "--socket",
-          socketPath,
-          name,
-          ...splitArgs(cachixArgs)
-        ],
-        {
-          stdio: ["ignore", daemonLog, daemonLog],
-          detached: true
-        }
-      );
-      daemon.on("error", (err) => {
-        error(`Cachix Daemon failed: ${err}`);
-      });
-      if (typeof daemon.pid === "number") {
-        const pid = daemon.pid.toString();
-        debug(`Spawned Cachix Daemon with PID: ${pid}`);
-        await fs3.writeFile(pidFilePath(daemonDir), pid);
-      } else {
-        error("Failed to spawn Cachix Daemon");
-        return;
-      }
-      await registerPostBuildHook(cachixBin, daemonDir);
-      exportVariable(ENV_CACHIX_DAEMON_DIR, daemonDir);
-      daemon.unref();
-      break;
-    }
-    case "StoreScan" /* StoreScan */: {
-      const preBuildPathsFile = `${tmpdir2}/store-path-pre-build`;
-      saveState("preBuildPathsFile", preBuildPathsFile);
+  switch (plan.kind) {
+    case "none":
+      return { kind: "none", reason: plan.reason };
+    case "paths":
+      return { kind: "paths", paths: plan.paths };
+    case "storeScan": {
+      const preBuildPathsFile = path4.join(tmpdir2, "store-path-pre-build");
       await exec("sh", [
         "-c",
         `${__dirname}/list-nix-store.sh > ${preBuildPathsFile}`
       ]);
-      break;
+      return {
+        kind: "storeScan",
+        preBuildPathsFile,
+        pushFilter: plan.pushFilter
+      };
+    }
+    case "daemon": {
+      const daemonDir = await startDaemon({
+        cachixBin,
+        cacheName: config.cacheName,
+        cachixArgs: config.cachixArgs,
+        tmpdir: tmpdir2
+      });
+      await registerPostBuildHook(cachixBin, daemonDir, plan.pushFilter);
+      return { kind: "daemon", daemonDir };
     }
     default:
-      break;
+      return assertNever(plan);
   }
 }
-async function upload() {
+async function startDaemon(options) {
+  const { cachixBin, cacheName, cachixArgs, tmpdir: tmpdir2 } = options;
+  const daemonDirPrefix = "cachix";
+  const socketName = "daemon.sock";
+  let daemonDir = await fs3.mkdtemp(path4.join(tmpdir2, daemonDirPrefix));
+  let socketPath = path4.join(daemonDir, socketName);
+  const maxSocketPathLen = os6.platform() === "linux" ? 108 : 104;
+  if (socketPath.length > maxSocketPathLen) {
+    const oldSocketPath = socketPath;
+    await fs3.rm(daemonDir, { recursive: true });
+    daemonDir = await fs3.mkdtemp(path4.join(os6.tmpdir(), daemonDirPrefix));
+    socketPath = path4.join(daemonDir, socketName);
+    warning(
+      `Socket path too long (${oldSocketPath.length} > ${maxSocketPathLen} chars), using shorter path: ${oldSocketPath} -> ${socketPath}`
+    );
+  }
+  const daemonLog = (0, import_node_fs.openSync)(daemonLogPath(daemonDir), "a");
+  const daemon = (0, import_node_child_process.spawn)(
+    cachixBin,
+    ["daemon", "run", "--socket", socketPath, cacheName, ...cachixArgs],
+    {
+      stdio: ["ignore", daemonLog, daemonLog],
+      detached: true
+    }
+  );
+  daemon.on("error", (error2) => {
+    error(`Cachix Daemon failed: ${error2}`);
+  });
+  if (daemon.pid === void 0) {
+    throw new Error("Failed to spawn the Cachix Daemon.");
+  }
+  debug(`Spawned Cachix Daemon with PID: ${daemon.pid}`);
+  await fs3.writeFile(pidFilePath(daemonDir), daemon.pid.toString());
+  daemon.unref();
+  return daemonDir;
+}
+async function upload(state) {
+  const { cachixBin, cacheName, cachixArgs, push } = state;
   startGroup("Cachix: push");
-  const cachixBin = getState("cachixBin");
-  const pushMode = getState("pushMode");
-  switch (pushMode) {
-    case "None" /* None */: {
+  switch (push.kind) {
+    case "none":
       info("Pushing is disabled.");
-      const hasPushTokens = !!getState("hasPushTokens");
-      if (skipPush) {
-        info("skipPush is enabled.");
-      } else if (!hasPushTokens) {
-        info(
-          "Missing a Cachix auth token. Provide an authToken and/or signingKey to enable pushing to the cache."
-        );
+      switch (push.reason) {
+        case "skipPush":
+          info("skipPush is enabled.");
+          break;
+        case "noCredentials":
+          info(
+            "Missing a Cachix auth token. Provide an authToken and/or signingKey to enable pushing to the cache."
+          );
+          break;
+        default:
+          assertNever(push.reason);
       }
       break;
-    }
-    case "PushPaths" /* PushPaths */: {
+    case "paths":
       await exec(cachixBin, [
         "push",
-        ...splitArgs(cachixArgs),
-        name,
-        ...splitArgs(pathsToPush)
+        ...cachixArgs,
+        cacheName,
+        ...push.paths
       ]);
       break;
-    }
-    case "Daemon" /* Daemon */: {
-      const daemonDir = process.env[ENV_CACHIX_DAEMON_DIR];
-      if (!daemonDir) {
-        error("Cachix Daemon not started. Skipping push");
-        break;
-      }
-      const daemonPid = parseInt(
-        await fs3.readFile(pidFilePath(daemonDir), { encoding: "utf8" })
-      );
-      if (!daemonPid) {
-        error("Failed to find PID of Cachix Daemon. Skipping push.");
-        break;
-      }
-      debug(`Found Cachix daemon with pid ${daemonPid}`);
-      let daemonLog = new import_tail.Tail(`${daemonDir}/daemon.log`, {
-        fromBeginning: true
-      });
-      daemonLog.on("line", (line) => info(line));
-      await waitFor(500);
-      try {
-        debug("Waiting for Cachix daemon to exit...");
-        await exec(cachixBin, [
-          "daemon",
-          "stop",
-          "--socket",
-          `${daemonDir}/daemon.sock`
-        ]);
-      } finally {
-        await waitFor(1e3);
-        daemonLog.unwatch();
-        await fs3.rm(daemonDir, { recursive: true });
-      }
-      break;
-    }
-    case "StoreScan" /* StoreScan */: {
-      const preBuildPathsFile = getState("preBuildPathsFile");
+    case "storeScan":
       await exec(`${__dirname}/push-paths.sh`, [
         cachixBin,
-        cachixArgs,
-        name,
-        preBuildPathsFile,
-        pushFilter
+        cacheName,
+        push.preBuildPathsFile,
+        push.pushFilter ?? "",
+        ...cachixArgs.length > 0 ? cachixArgs : defaultStoreScanCachixArgs
       ]);
       break;
-    }
+    case "daemon":
+      await stopDaemon(cachixBin, push.daemonDir);
+      break;
+    default:
+      assertNever(push);
   }
   endGroup();
+}
+async function stopDaemon(cachixBin, daemonDir) {
+  const daemonPid = parseInt(
+    await fs3.readFile(pidFilePath(daemonDir), { encoding: "utf8" })
+  );
+  if (!daemonPid) {
+    error("Failed to find PID of Cachix Daemon. Skipping push.");
+    return;
+  }
+  debug(`Found Cachix daemon with pid ${daemonPid}`);
+  const daemonLog = new import_tail.Tail(daemonLogPath(daemonDir), {
+    fromBeginning: true
+  });
+  daemonLog.on("line", (line) => info(line));
+  await waitFor(500);
+  try {
+    debug("Waiting for Cachix daemon to exit...");
+    await exec(cachixBin, [
+      "daemon",
+      "stop",
+      "--socket",
+      path4.join(daemonDir, "daemon.sock")
+    ]);
+  } finally {
+    await waitFor(1e3);
+    daemonLog.unwatch();
+    await fs3.rm(daemonDir, { recursive: true });
+  }
 }
 function pidFilePath(daemonDir) {
   return path4.join(daemonDir, "daemon.pid");
 }
+function daemonLogPath(daemonDir) {
+  return path4.join(daemonDir, "daemon.log");
+}
 async function execToVariable(command, args, options) {
-  let res = "";
-  options = options ?? {};
-  options["listeners"] = {
+  let output = "";
+  const listeners = {
     stdout: (data) => {
-      res += data.toString();
+      output += data.toString();
     }
   };
-  return exec(command, args, options).then(() => res);
+  await exec(command, args, { ...options, listeners });
+  return output;
 }
-async function registerPostBuildHook(cachixBin, daemonDir) {
-  const postBuildHookScriptPath = `${daemonDir}/post-build-hook.sh`;
+async function registerPostBuildHook(cachixBin, daemonDir, pushFilter) {
+  const postBuildHookScriptPath = path4.join(daemonDir, "post-build-hook.sh");
   await fs3.writeFile(
     postBuildHookScriptPath,
     `
@@ -23190,7 +23282,7 @@ async function registerPostBuildHook(cachixBin, daemonDir) {
     set -eu
     set -f # disable globbing
 
-    PUSH_FILTER="${pushFilter}"
+    PUSH_FILTER="${pushFilter ?? ""}"
 
     filterPaths() {
       local regex=$1
@@ -23208,11 +23300,11 @@ async function registerPostBuildHook(cachixBin, daemonDir) {
     ${cachixBin} daemon push       --socket ${daemonDir}/daemon.sock       $OUT_PATHS || echo "cachix: daemon push failed with exit $?; continuing." >&2
     exit 0
     `,
-    // Make the post-build-hook executable
+    // Make the post-build-hook executable.
     { mode: 493 }
   );
   debug(`Wrote post-build-hook script to ${postBuildHookScriptPath}`);
-  const postBuildHookConfigPath = `${daemonDir}/nix.conf`;
+  const postBuildHookConfigPath = path4.join(daemonDir, "nix.conf");
   await fs3.writeFile(
     postBuildHookConfigPath,
     `post-build-hook = ${postBuildHookScriptPath}`
@@ -23226,27 +23318,23 @@ async function registerPostBuildHook(cachixBin, daemonDir) {
 post-build-hook = ${postBuildHookScriptPath}`
     );
     debug("Registered post-build-hook in NIX_CONF");
-  } else {
-    const existingUserConfEnv = process.env["NIX_USER_CONF_FILES"] ?? "";
-    let nixUserConfFilesEnv = "";
-    if (existingUserConfEnv) {
-      nixUserConfFilesEnv = postBuildHookConfigPath + ":" + existingUserConfEnv;
-    } else {
-      const userConfigFiles = getUserConfigFiles();
-      nixUserConfFilesEnv = [postBuildHookConfigPath, ...userConfigFiles].filter((x) => x !== "").join(":");
-    }
-    exportVariable("NIX_USER_CONF_FILES", nixUserConfFilesEnv);
-    debug(
-      `Registered post-build-hook in NIX_USER_CONF_FILES=${process.env["NIX_USER_CONF_FILES"]}`
-    );
+    return;
   }
+  const existingUserConfFiles = process.env["NIX_USER_CONF_FILES"] ?? "";
+  const userConfFiles = existingUserConfFiles ? [postBuildHookConfigPath, existingUserConfFiles] : [postBuildHookConfigPath, ...getUserConfigFiles()];
+  exportVariable(
+    "NIX_USER_CONF_FILES",
+    userConfFiles.filter((file) => file !== "").join(":")
+  );
+  debug(
+    `Registered post-build-hook in NIX_USER_CONF_FILES=${process.env["NIX_USER_CONF_FILES"]}`
+  );
 }
 function getUserConfigFiles() {
-  const userConfigDirs = getUserConfigDirs();
-  return userConfigDirs.map((dir) => `${dir}/nix/nix.conf`);
+  return getUserConfigDirs().map((dir) => path4.join(dir, "nix", "nix.conf"));
 }
 function getUserConfigDirs() {
-  const xdgConfigHome = process.env["XDG_CONFIG_HOME"] ?? `${os6.homedir()}/.config`;
+  const xdgConfigHome = process.env["XDG_CONFIG_HOME"] ?? path4.join(os6.homedir(), ".config");
   const xdgConfigDirs = (process.env["XDG_CONFIG_DIRS"] ?? "/etc/xdg").split(
     ":"
   );
@@ -23254,27 +23342,27 @@ function getUserConfigDirs() {
 }
 async function isTrustedUser() {
   try {
-    let user = os6.userInfo().username;
+    const user = os6.userInfo().username;
     debug(`Checking if user ${user} is trusted`);
-    let userGroups = await execToVariable("id", ["-Gn", user], {
+    const userGroups = await execToVariable("id", ["-Gn", user], {
       silent: true
     }).then((str) => str.trim().split(" "));
     debug(`User ${user} is in groups ${userGroups}`);
-    let [trustedUsers, trustedGroups] = await fetchTrustedUsers().then(
+    const [trustedUsers, trustedGroups] = await fetchTrustedUsers().then(
       partitionUsersAndGroups
     );
     debug(`Trusted users: ${trustedUsers}`);
     debug(`Trusted groups: ${trustedGroups}`);
-    let isStoreWritable = await isWritable("/nix/store");
+    const isStoreWritable = await isWritable("/nix/store");
     debug(`Is store writable: ${isStoreWritable}`);
-    let isTrustedUser2 = isStoreWritable || trustedUsers.includes(user) || trustedGroups.some((group2) => userGroups.includes(group2));
-    debug(`User ${user} is trusted: ${isTrustedUser2}`);
-    return isTrustedUser2;
-  } catch (err) {
+    const isTrusted = isStoreWritable || trustedUsers.includes(user) || trustedGroups.some((group2) => userGroups.includes(group2));
+    debug(`User ${user} is trusted: ${isTrusted}`);
+    return isTrusted;
+  } catch (error2) {
     warning(
       "Failed to determine if the user is trusted. Assuming untrusted user."
     );
-    debug(`error: ${err}`);
+    debug(`error: ${error2}`);
     return false;
   }
 }
@@ -23282,51 +23370,63 @@ async function isWritable(path5) {
   try {
     await fs3.access(path5, fs3.constants.W_OK);
     return true;
-  } catch (error2) {
+  } catch {
     return false;
   }
 }
 async function fetchTrustedUsers() {
   try {
-    let conf = await execToVariable("nix", ["show-config"], { silent: true });
-    let match = conf.match(/trusted-users = (.+)/m);
+    const conf = await execToVariable("nix", ["show-config"], {
+      silent: true
+    });
+    const match = conf.match(/trusted-users = (.+)/m);
     return match?.length === 2 ? match[1].split(" ") : [];
-  } catch (error2) {
+  } catch {
     warning("Failed to read the Nix configuration");
     return [];
   }
 }
 function partitionUsersAndGroups(mixedUsers) {
-  let users = [];
-  let groups = [];
-  mixedUsers.forEach((item) => {
+  const users = [];
+  const groups = [];
+  for (const item of mixedUsers) {
     if (item.startsWith("@")) {
       groups.push(item.slice(1));
     } else {
       users.push(item);
     }
-  });
+  }
   return [users, groups];
-}
-function splitArgs(args) {
-  return args.split(" ").filter((arg) => arg !== "");
 }
 function waitFor(ms) {
   return new Promise((resolve2) => setTimeout(resolve2, ms));
 }
 async function run() {
-  const isPost = !!getState("isPost");
+  const isPost = getState(IS_POST_KEY) === "true";
   try {
-    if (!isPost) {
-      saveState("isPost", "true");
-      await setup();
-      debug("Setup done");
+    if (isPost) {
+      await runPost();
     } else {
-      await upload();
+      saveState(IS_POST_KEY, "true");
+      await runMain();
     }
   } catch (error2) {
     setFailed(`Action failed with error: ${error2}`);
   }
+}
+async function runMain() {
+  const config = parseConfig();
+  const postState = await setup(config);
+  saveState(POST_STATE_KEY, JSON.stringify(postState));
+  debug("Setup done");
+}
+async function runPost() {
+  const savedState = getState(POST_STATE_KEY);
+  if (savedState === "") {
+    info("Skipping the push, because the setup did not finish.");
+    return;
+  }
+  await upload(JSON.parse(savedState));
 }
 
 // src/index.ts

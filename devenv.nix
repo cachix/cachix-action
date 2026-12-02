@@ -27,6 +27,12 @@ in
       pass_filenames = false;
       entry = "pnpm build";
     };
+    typecheck = {
+      enable = true;
+      files = "(src/.*\\.ts|tsconfig\\.json)$";
+      pass_filenames = false;
+      entry = "pnpm typecheck";
+    };
     nixfmt.enable = true;
     prettier = {
       enable = true;

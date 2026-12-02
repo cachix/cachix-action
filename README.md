@@ -59,12 +59,12 @@ Follow the long-form tutorial on [Continuous Integration with GitHub Actions](ht
 
 ### Push Configuration
 
-| Input         | Description                                                                                                                                                                                                              | Required | Default |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ------- |
-| `skipPush`    | Set to `true` to only pull from the cache without pushing any build results                                                                                                                                              |          | `false` |
-| `useDaemon`   | Use Cachix daemon mode to push store paths as they're built via post-build hooks. See [Push modes](#push-modes) for more information                                                                                     |          | `true`  |
-| `pathsToPush` | Whitespace-separated list of specific store paths to push. Leave empty to push all build results                                                                                                                         |          |         |
-| `pushFilter`  | Regular expression to exclude derivations from being pushed, for example `(-source$\|nixpkgs\.tar\.gz$)`. Ignored if `pathsToPush` is set. Warning: paths may still be pushed if they are part of another path's closure |          |         |
+| Input         | Description                                                                                                                                                                                                                    | Required | Default |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ------- |
+| `skipPush`    | Set to `true` to only pull from the cache without pushing any build results                                                                                                                                                    |          | `false` |
+| `useDaemon`   | Use Cachix daemon mode to push store paths as they're built via post-build hooks. See [Push modes](#push-modes) for more information                                                                                           |          | `true`  |
+| `pathsToPush` | Whitespace-separated list of specific store paths to push. Leave empty to push all build results                                                                                                                               |          |         |
+| `pushFilter`  | Regular expression to exclude derivations from being pushed, for example `(-source$\|nixpkgs\.tar\.gz$)`. Cannot be combined with `pathsToPush`. Warning: paths may still be pushed if they are part of another path's closure |          |         |
 
 ### Advanced Options
 
@@ -86,7 +86,7 @@ By default, the action installs the Cachix CLI version pinned in [cachix-version
     name: mycache
 ```
 
-If `cachix` is already on `PATH`, the action uses that binary and skips the installation.
+If `cachix` is already on `PATH`, the action uses it instead of installing the default version.
 
 > [!NOTE]
 > On Intel Macs, the action installs Cachix 1.11.1 by default.

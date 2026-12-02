@@ -25,7 +25,7 @@ inputs:
   pathsToPush:
     description: "Whitespace-separated list of specific store paths to push. Leave empty to push all build results"
   pushFilter:
-    description: "Regular expression to exclude derivations from being pushed, for example \"(-source$|nixpkgs\\.tar\\.gz$)\". Ignored if pathsToPush is set. Warning: paths may still be pushed if they are part of another path's closure."
+    description: "Regular expression to exclude derivations from being pushed, for example \"(-source$|nixpkgs\\.tar\\.gz$)\". Cannot be combined with pathsToPush. Warning: paths may still be pushed if they are part of another path's closure."
 
   # Advanced Options
   skipAddingSubstituter:
