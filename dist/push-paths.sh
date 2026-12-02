@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cachix=$1 cachixArgs=${2:--j8} cache=$3 preBuildPathsFile=$4 pushFilter=$5
+# Usage: push-paths.sh <cachix> <cache> <preBuildPathsFile> <pushFilter> [cachixArgs...]
+cachix=$1 cache=$2 preBuildPathsFile=$3 pushFilter=$4
+shift 4
+cachixArgs=("$@")
 
 filterPaths() {
   local regex=$1
@@ -27,4 +30,4 @@ if [[ -n $pushFilter ]]; then
   pathsToPush=$(filterPaths "$pushFilter" "$pathsToPush")
 fi
 
-echo "$pathsToPush" | "$cachix" push "$cachixArgs" "$cache"
+echo "$pathsToPush" | "$cachix" push "${cachixArgs[@]}" "$cache"
