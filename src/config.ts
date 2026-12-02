@@ -85,6 +85,9 @@ function parseHost(): ServerHost {
   return { kind: "url", url: host.replace(/\/+$/, "") };
 }
 
+// Semver without pre-release or build tags. The patch is optional, because Cachix has releases like 1.7.
+const releasePattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)(\.(0|[1-9]\d*))?$/;
+
 function parseCachixSource(installHost: string): CachixSource {
   const cachixBin = getOptionalInput("cachixBin");
   const installCommand = getOptionalInput("installCommand");
@@ -106,6 +109,11 @@ function parseCachixSource(installHost: string): CachixSource {
     return { kind: "installCommand", command: installCommand };
   }
   if (cachixVersion !== undefined) {
+    if (cachixVersion !== "latest" && !releasePattern.test(cachixVersion)) {
+      throw new Error(
+        `cachixVersion must be "latest" or a version such as 1.15.0. Got: ${cachixVersion}.`,
+      );
+    }
     return {
       kind: "installVersion",
       version: cachixVersion,

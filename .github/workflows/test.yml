@@ -49,6 +49,23 @@ jobs:
           name: cachix-action
       - run: cachix --version | grep -F 1.11.1
 
+  latest-version:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          install_url: ${{ inputs.install_url }}
+      - name: Test the latest Cachix version
+        uses: ./
+        with:
+          name: cachix-action
+          cachixVersion: latest
+      - run: nix-build tests
+
   public-cache-no-signing-key:
     strategy:
       matrix:

@@ -22679,6 +22679,7 @@ function parseHost() {
   }
   return { kind: "url", url: host.replace(/\/+$/, "") };
 }
+var releasePattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)(\.(0|[1-9]\d*))?$/;
 function parseCachixSource(installHost) {
   const cachixBin = getOptionalInput("cachixBin");
   const installCommand = getOptionalInput("installCommand");
@@ -22696,6 +22697,11 @@ function parseCachixSource(installHost) {
     return { kind: "installCommand", command: installCommand };
   }
   if (cachixVersion !== void 0) {
+    if (cachixVersion !== "latest" && !releasePattern.test(cachixVersion)) {
+      throw new Error(
+        `cachixVersion must be "latest" or a version such as 1.15.0. Got: ${cachixVersion}.`
+      );
+    }
     return {
       kind: "installVersion",
       version: cachixVersion,
@@ -22843,7 +22849,7 @@ async function installCachix(installCommand) {
   return cachixBin;
 }
 function nixEnvInstallCommand(version, installHost) {
-  const installUrl = `${installHost}/api/v1/install/${version}`;
+  const installUrl = version === "latest" ? `${installHost}/api/v1/install` : `${installHost}/api/v1/install/${version}`;
   return `nix-env --quiet -j8 -iA cachix -f ${installUrl}`;
 }
 var lastIntelMacCachixVersion = "1.11.1";
