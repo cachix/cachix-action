@@ -3,7 +3,8 @@ name: Update version references
 on:
   push:
     tags:
-      - "v*"
+      # Filter patterns match the whole tag name, so this skips tags like v18.0.0.
+      - "v[0-9]+"
 
 permissions:
   contents: write
@@ -17,7 +18,7 @@ jobs:
           ref: master
 
       - name: Update version references
-        run: sed -i "s|cachix-action@v[0-9]\+|cachix-action@${{ github.ref_name }}|g" README.md
+        run: sed -i "s|cachix-action@v[0-9]\+\(\.[0-9]\+\)*|cachix-action@${{ github.ref_name }}|g" README.md
 
       - uses: stefanzweifel/git-auto-commit-action@v7
         with:
