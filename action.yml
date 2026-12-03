@@ -8,6 +8,8 @@ inputs:
     required: true
   extraPullNames:
     description: "Comma-separated list of additional Cachix cache names to pull (substitute) from"
+  host:
+    description: "URL of the Cachix server to connect to. Defaults to https://cachix.org"
 
   # Authentication
   authToken:

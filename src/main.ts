@@ -8,117 +8,23 @@ import * as path from "node:path";
 import which from "which";
 import semver from "semver";
 
-import { getListInput, getOptionalInput } from "./inputs";
 import {
+  type CachixSource,
+  type Config,
+  type PushIntent,
+  parseConfig,
+} from "./config";
+import {
+  type CachixCli,
   type NoPushReason,
   POST_STATE_KEY,
   type PostState,
   type PushState,
   daemonLogPath,
   pidFilePath,
+  serverArgs,
 } from "./state";
 import { assertNever } from "./util";
-
-interface Config {
-  cacheName: string;
-  extraPullCaches: string[];
-  authToken: string | undefined;
-  signingKey: string | undefined;
-  addSubstituter: boolean;
-  cachixArgs: string[];
-  cachixSource: CachixSource;
-  push: PushIntent;
-}
-
-/** Where the Cachix CLI comes from. */
-type CachixSource =
-  // cachixBin: use this binary.
-  | { kind: "bin"; path: string }
-  // installCommand: install with this command.
-  | { kind: "installCommand"; command: string }
-  // cachixVersion: install this version.
-  | { kind: "installVersion"; version: string; reason: string }
-  // Default: install default version or use binary from PATH
-  | { kind: "auto" };
-
-/** What the user asked to push. */
-type PushIntent =
-  | { kind: "none"; reason: NoPushReason }
-  // pathsToPush: push exactly these paths.
-  | { kind: "paths"; paths: string[] }
-  // Push every path built during the job.
-  | { kind: "built"; useDaemon: boolean; pushFilter: string | undefined };
-
-/** Reads and validates the action inputs. Throws if an input is invalid, or if inputs conflict. */
-function parseConfig(): Config {
-  const authToken = getOptionalInput("authToken");
-  const signingKey = getOptionalInput("signingKey");
-
-  return {
-    cacheName: core.getInput("name", { required: true }),
-    extraPullCaches: getListInput("extraPullNames", "comma"),
-    authToken,
-    signingKey,
-    addSubstituter: !core.getBooleanInput("skipAddingSubstituter"),
-    cachixArgs: getListInput("cachixArgs", "whitespace"),
-    cachixSource: parseCachixSource(),
-    push: parsePushIntent({
-      hasCredentials: authToken !== undefined || signingKey !== undefined,
-    }),
-  };
-}
-
-function parseCachixSource(): CachixSource {
-  const cachixBin = getOptionalInput("cachixBin");
-  const installCommand = getOptionalInput("installCommand");
-  const cachixVersion = getOptionalInput("cachixVersion");
-
-  const set = Object.entries({ cachixBin, installCommand, cachixVersion })
-    .filter(([, value]) => value !== undefined)
-    .map(([input]) => input);
-  if (set.length > 1) {
-    throw new Error(
-      `Set only one of cachixBin, installCommand and cachixVersion. Got: ${set.join(", ")}.`,
-    );
-  }
-
-  if (cachixBin !== undefined) {
-    return { kind: "bin", path: cachixBin };
-  }
-  if (installCommand !== undefined) {
-    return { kind: "installCommand", command: installCommand };
-  }
-  if (cachixVersion !== undefined) {
-    return {
-      kind: "installVersion",
-      version: cachixVersion,
-      reason: "set by cachixVersion",
-    };
-  }
-  return { kind: "auto" };
-}
-
-function parsePushIntent(options: { hasCredentials: boolean }): PushIntent {
-  const skipPush = core.getBooleanInput("skipPush");
-  const useDaemon = core.getBooleanInput("useDaemon");
-  const pathsToPush = getListInput("pathsToPush", "whitespace");
-  const pushFilter = getOptionalInput("pushFilter");
-
-  if (pathsToPush.length > 0 && pushFilter !== undefined) {
-    throw new Error("Set only one of pathsToPush and pushFilter.");
-  }
-
-  if (skipPush) {
-    return { kind: "none", reason: "skipPush" };
-  }
-  if (!options.hasCredentials) {
-    return { kind: "none", reason: "noCredentials" };
-  }
-  if (pathsToPush.length > 0) {
-    return { kind: "paths", paths: pathsToPush };
-  }
-  return { kind: "built", useDaemon, pushFilter };
-}
 
 /** How we push, once we know what this machine supports. */
 type PushPlan =
@@ -134,17 +40,23 @@ type PushPlan =
   | { kind: "daemon"; pushFilter: string | undefined };
 
 async function setup(config: Config): Promise<PostState> {
-  const cachixBin = await resolveCachixBin(config.cachixSource);
+  const cli: CachixCli = {
+    bin: await resolveCachixBin(config.cachixSource),
+    host: config.host,
+  };
 
   // Running --version also checks that the binary exists and is executable.
   const cachixVersion = await core.group("Cachix: checking version", () =>
-    readCachixVersion(cachixBin),
+    readCachixVersion(cli.bin),
   );
   core.info(`Using Cachix ${cachixVersion ?? "(unknown version)"}.`);
+  if (config.host.kind === "url") {
+    core.info(`Connecting to the Cachix server at ${config.host.url}.`);
+  }
 
   // For managed signing keys and private caches.
   if (config.authToken !== undefined) {
-    await exec.exec(cachixBin, ["authtoken", config.authToken]);
+    await exec.exec(cli.bin, ["authtoken", config.authToken]);
   }
 
   if (config.signingKey !== undefined) {
@@ -153,7 +65,7 @@ async function setup(config: Config): Promise<PostState> {
 
   if (config.addSubstituter) {
     await core.group(`Cachix: using cache ${config.cacheName}`, () =>
-      exec.exec(cachixBin, ["use", config.cacheName]),
+      exec.exec(cli.bin, serverArgs(cli, ["use", config.cacheName])),
     );
   } else {
     core.info(
@@ -166,18 +78,18 @@ async function setup(config: Config): Promise<PostState> {
       `Cachix: using extra caches ${config.extraPullCaches.join(", ")}`,
       async () => {
         for (const cache of config.extraPullCaches) {
-          await exec.exec(cachixBin, ["use", cache]);
+          await exec.exec(cli.bin, serverArgs(cli, ["use", cache]));
         }
       },
     );
   }
 
   const plan = await planPush(config.push, cachixVersion);
-  const push = await startPush(plan, cachixBin, config);
+  const push = await startPush(plan, cli, config);
 
   return {
     cacheName: config.cacheName,
-    cachixBin,
+    cli,
     cachixArgs: config.cachixArgs,
     push,
   };
@@ -195,7 +107,9 @@ async function resolveCachixBin(source: CachixSource): Promise<string> {
 
     case "installVersion":
       core.info(`Installing Cachix ${source.version}, ${source.reason}.`);
-      return installCachix(nixEnvInstallCommand(source.version));
+      return installCachix(
+        nixEnvInstallCommand(source.version, source.installHost),
+      );
 
     case "auto": {
       const cachixOnPath = which.sync("cachix", { nothrow: true });
@@ -206,7 +120,12 @@ async function resolveCachixBin(source: CachixSource): Promise<string> {
         return cachixOnPath;
       }
       const { version, reason } = await defaultCachixVersionForPlatform();
-      return resolveCachixBin({ kind: "installVersion", version, reason });
+      return resolveCachixBin({
+        kind: "installVersion",
+        version,
+        reason,
+        installHost: source.installHost,
+      });
     }
 
     default:
@@ -223,8 +142,9 @@ async function installCachix(installCommand: string): Promise<string> {
   return cachixBin;
 }
 
-function nixEnvInstallCommand(version: string): string {
-  return `nix-env --quiet -j8 -iA cachix -f https://cachix.org/api/v1/install/${version}`;
+function nixEnvInstallCommand(version: string, installHost: string): string {
+  const installUrl = `${installHost}/api/v1/install/${version}`;
+  return `nix-env --quiet -j8 -iA cachix -f ${installUrl}`;
 }
 
 const lastIntelMacCachixVersion = "1.11.1";
@@ -299,7 +219,7 @@ async function planPush(
 
 async function startPush(
   plan: PushPlan,
-  cachixBin: string,
+  cli: CachixCli,
   config: Config,
 ): Promise<PushState> {
   const tmpdir = process.env["RUNNER_TEMP"] ?? os.tmpdir();
@@ -327,12 +247,12 @@ async function startPush(
 
     case "daemon": {
       const daemonDir = await startDaemon({
-        cachixBin,
+        cli,
         cacheName: config.cacheName,
         cachixArgs: config.cachixArgs,
         tmpdir,
       });
-      await registerPostBuildHook(cachixBin, daemonDir, plan.pushFilter);
+      await registerPostBuildHook(cli.bin, daemonDir, plan.pushFilter);
       return { kind: "daemon", daemonDir };
     }
 
@@ -342,12 +262,12 @@ async function startPush(
 }
 
 async function startDaemon(options: {
-  cachixBin: string;
+  cli: CachixCli;
   cacheName: string;
   cachixArgs: string[];
   tmpdir: string;
 }): Promise<string> {
-  const { cachixBin, cacheName, cachixArgs, tmpdir } = options;
+  const { cli, cacheName, cachixArgs, tmpdir } = options;
   const daemonDirPrefix = "cachix";
   const socketName = "daemon.sock";
   let daemonDir = await fs.mkdtemp(path.join(tmpdir, daemonDirPrefix));
@@ -371,8 +291,15 @@ async function startDaemon(options: {
   const daemonLog = openSync(daemonLogPath(daemonDir), "a");
 
   const daemon = spawn(
-    cachixBin,
-    ["daemon", "run", "--socket", socketPath, cacheName, ...cachixArgs],
+    cli.bin,
+    serverArgs(cli, [
+      "daemon",
+      "run",
+      "--socket",
+      socketPath,
+      cacheName,
+      ...cachixArgs,
+    ]),
     {
       stdio: ["ignore", daemonLog, daemonLog],
       detached: true,

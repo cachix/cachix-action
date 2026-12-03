@@ -20596,6 +20596,23 @@ var import_tail = __toESM(require_tail());
 
 // src/state.ts
 var path4 = __toESM(require("node:path"));
+
+// src/util.ts
+function assertNever(value) {
+  throw new Error(`Unhandled case: ${JSON.stringify(value)}`);
+}
+
+// src/state.ts
+function serverArgs(cli, args) {
+  switch (cli.host.kind) {
+    case "inherit":
+      return args;
+    case "url":
+      return ["--host", cli.host.url, ...args];
+    default:
+      return assertNever(cli.host);
+  }
+}
 var POST_STATE_KEY = "postState";
 function pidFilePath(daemonDir) {
   return path4.join(daemonDir, "daemon.pid");
@@ -20604,15 +20621,10 @@ function daemonLogPath(daemonDir) {
   return path4.join(daemonDir, "daemon.log");
 }
 
-// src/util.ts
-function assertNever(value) {
-  throw new Error(`Unhandled case: ${JSON.stringify(value)}`);
-}
-
 // src/post.ts
 var defaultStoreScanCachixArgs = ["-j8"];
 async function upload(state) {
-  const { cachixBin, cacheName, cachixArgs, push } = state;
+  const { cli, cacheName, cachixArgs, push } = state;
   startGroup("Cachix: push");
   switch (push.kind) {
     case "none":
@@ -20631,16 +20643,15 @@ async function upload(state) {
       }
       break;
     case "paths":
-      await exec(cachixBin, [
-        "push",
-        ...cachixArgs,
-        cacheName,
-        ...push.paths
-      ]);
+      await exec(
+        cli.bin,
+        serverArgs(cli, ["push", ...cachixArgs, cacheName, ...push.paths])
+      );
       break;
     case "storeScan":
       await exec(`${__dirname}/push-paths.sh`, [
-        cachixBin,
+        cli.bin,
+        cli.host.kind === "url" ? cli.host.url : "",
         cacheName,
         push.preBuildPathsFile,
         push.pushFilter ?? "",
@@ -20648,7 +20659,7 @@ async function upload(state) {
       ]);
       break;
     case "daemon":
-      await stopDaemon(cachixBin, push.daemonDir);
+      await stopDaemon(cli.bin, push.daemonDir);
       break;
     default:
       assertNever(push);

@@ -15,6 +15,8 @@ jobs:
       - run: nix profile install nixpkgs#devenv
       - name: Typecheck
         run: devenv shell -- pnpm typecheck
+      - name: Test
+        run: devenv shell -- pnpm test
       - name: Build
         run: devenv shell -- pnpm build
       # Check that build was committed

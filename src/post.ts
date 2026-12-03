@@ -9,6 +9,7 @@ import {
   type PostState,
   daemonLogPath,
   pidFilePath,
+  serverArgs,
 } from "./state";
 import { assertNever } from "./util";
 
@@ -16,7 +17,7 @@ import { assertNever } from "./util";
 const defaultStoreScanCachixArgs = ["-j8"];
 
 async function upload(state: PostState): Promise<void> {
-  const { cachixBin, cacheName, cachixArgs, push } = state;
+  const { cli, cacheName, cachixArgs, push } = state;
 
   core.startGroup("Cachix: push");
 
@@ -38,17 +39,16 @@ async function upload(state: PostState): Promise<void> {
       break;
 
     case "paths":
-      await exec.exec(cachixBin, [
-        "push",
-        ...cachixArgs,
-        cacheName,
-        ...push.paths,
-      ]);
+      await exec.exec(
+        cli.bin,
+        serverArgs(cli, ["push", ...cachixArgs, cacheName, ...push.paths]),
+      );
       break;
 
     case "storeScan":
       await exec.exec(`${__dirname}/push-paths.sh`, [
-        cachixBin,
+        cli.bin,
+        cli.host.kind === "url" ? cli.host.url : "",
         cacheName,
         push.preBuildPathsFile,
         push.pushFilter ?? "",
@@ -57,7 +57,7 @@ async function upload(state: PostState): Promise<void> {
       break;
 
     case "daemon":
-      await stopDaemon(cachixBin, push.daemonDir);
+      await stopDaemon(cli.bin, push.daemonDir);
       break;
 
     default:

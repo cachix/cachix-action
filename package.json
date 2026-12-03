@@ -8,7 +8,8 @@
   },
   "scripts": {
     "build": "esbuild src/main.ts src/post.ts --bundle --platform=node --target=node24 --format=cjs --outdir=dist --sourcemap",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "test": "esbuild 'src/*.test.ts' --bundle --platform=node --target=node24 --format=cjs --outdir=.test-dist --log-level=warning && node --test '.test-dist/*.test.js'"
   },
   "repository": {
     "type": "git",
