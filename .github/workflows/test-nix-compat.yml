@@ -1,0 +1,55 @@
+name: "Nix compatibility tests"
+
+# Each job uses the private cache with an auth token and a signing key.
+# Only the Nix installer changes between jobs.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  nix-compat:
+    name: ${{ matrix.nix }} (${{ matrix.os }})
+    # Only run when secrets are available
+    if: ${{ github.secret_source == 'Actions' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        nix: [nix-master, determinate, lix]
+        include:
+          - os: ubuntu-latest
+            system: x86_64-linux
+          - os: macos-latest
+            system: aarch64-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Run NAR server
+        if: matrix.nix == 'nix-master'
+        run: |
+          curl --location https://github.com/cachix/nar-toolbox/releases/download/v0.1.0/nar-toolbox-${{ matrix.system }} -O
+          chmod +x ./nar-toolbox-${{ matrix.system }}
+          ./nar-toolbox-${{ matrix.system }} serve https://cache.nixos.org &
+      - name: Install Nix master
+        if: matrix.nix == 'nix-master'
+        uses: cachix/install-nix-action@v32
+        with:
+          install_url: https://hydra.nixos.org/job/nix/master/installerScript/latest-finished/download/1/install
+          install_options: "--tarball-url-prefix http://localhost:8080"
+
+      - name: Install Determinate Nix
+        if: matrix.nix == 'determinate'
+        uses: DeterminateSystems/determinate-nix-action@v3
+
+      - name: Install Lix
+        if: matrix.nix == 'lix'
+        uses: samueldr/lix-gha-installer-action@38852f089fdd2f5aabeec42c59c8d180bb8a15e9 # latest (Node 24)
+
+      - uses: ./
+        with:
+          name: cachix-action-private
+          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+          signingKey: "${{ secrets.CACHIX_SIGNING_KEY_PRIVATE }}"
+      - run: nix-build tests

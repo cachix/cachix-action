@@ -1,6 +1,6 @@
 # cachix-action
 
-[![Test](https://github.com/cachix/cachix-action/actions/workflows/test.yml/badge.svg)](https://github.com/cachix/cachix-action/actions/workflows/test.yml)
+[![Build](https://github.com/cachix/cachix-action/actions/workflows/build.yml/badge.svg)](https://github.com/cachix/cachix-action/actions/workflows/build.yml)
 
 Nix enables Continuous Integration (CI) to build and cache developer environments for every project and branch using binary caches.
 With [Cachix](https://cachix.org), you can reduce build times by ensuring packages are built only once and shared across all developers and CI runs.

@@ -6,6 +6,10 @@ on:
     branches:
       - master
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,7 +27,16 @@ jobs:
       - name: Verify latest build
         run: git diff --exit-code
 
-  test:
+  install:
     needs: [build]
-    uses: ./.github/workflows/test.yml
+    uses: ./.github/workflows/test-install.yml
+
+  behavior:
+    needs: [build]
+    uses: ./.github/workflows/test-behavior.yml
+    secrets: inherit
+
+  nix-compat:
+    needs: [build]
+    uses: ./.github/workflows/test-nix-compat.yml
     secrets: inherit

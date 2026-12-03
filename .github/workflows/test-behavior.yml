@@ -1,0 +1,99 @@
+name: "Behavior tests"
+
+# Each job uses the pinned Cachix version.
+# test-install.yml tests the inputs that select the version.
+# test-nix-compat.yml tests other Nix implementations.
+
+on:
+  workflow_call:
+    inputs:
+      install_url:
+        description: "Nix installation URL, e.g. https://releases.nixos.org/nix/nix-2.33.3/install"
+        required: false
+        type: string
+  workflow_dispatch:
+    inputs:
+      install_url:
+        description: "Nix installation URL, e.g. https://releases.nixos.org/nix/nix-2.33.3/install"
+        required: false
+        type: string
+
+jobs:
+  public-cache:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        useDaemon: [true, false]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          install_url: ${{ inputs.install_url }}
+      - name: Test public cache
+        uses: ./
+        with:
+          name: cachix-action
+          signingKey: "${{ secrets.CACHIX_SIGNING_KEY }}"
+          useDaemon: ${{ matrix.useDaemon }}
+          host: https://cachix.org
+      - run: nix-build tests
+
+  public-cache-no-signing-key:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          install_url: ${{ inputs.install_url }}
+      - name: Test public cache no signing key
+        uses: ./
+        with:
+          name: cachix-action
+      - run: nix-build tests
+
+  private-cache:
+    # Only run when secrets are available
+    if: ${{ github.secret_source == 'Actions' }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        useDaemon: [true, false]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          install_url: ${{ inputs.install_url }}
+      - name: Test private cache
+        uses: ./
+        with:
+          name: cachix-action-private
+          signingKey: "${{ secrets.CACHIX_SIGNING_KEY_PRIVATE }}"
+          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+          useDaemon: ${{ matrix.useDaemon }}
+      - run: nix-build tests
+
+  push-paths:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          install_url: ${{ inputs.install_url }}
+      - id: paths
+        run: |
+          paths=$(nix-instantiate tests | tr '\n' ' ')
+          echo "OUT_PATHS=$paths" >> "$GITHUB_OUTPUT"
+      - name: Test pushPaths
+        uses: ./
+        with:
+          name: cachix-action
+          signingKey: "${{ secrets.CACHIX_SIGNING_KEY }}"
+          pathsToPush: "${{ steps.paths.outputs.OUT_PATHS }}"

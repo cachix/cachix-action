@@ -1,0 +1,81 @@
+name: "Installation tests"
+
+# Each case sets the install inputs and checks which Cachix version the action uses.
+# The cases do not build, push, or use secrets.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  install:
+    name: ${{ matrix.case }} (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        case:
+          - default
+          - cachixVersion
+          - cachixVersion latest
+          - installCommand
+          - cachixBin
+          - cachix on PATH
+        include:
+          - case: default
+            expected: pinned
+          - case: cachixVersion
+            cachixVersion: 1.11.1
+            expected: 1.11.1
+          - case: cachixVersion latest
+            cachixVersion: latest
+            expected: latest
+          - case: installCommand
+            installCommand: nix-env --quiet -j8 -iA cachix -f https://cachix.org/api/v1/install/1.11.1
+            expected: 1.11.1
+          - case: cachixBin
+            preinstall: nix-env --quiet -p /tmp/cachix-profile -iA cachix -f https://cachix.org/api/v1/install/1.11.1
+            cachixBin: /tmp/cachix-profile/bin/cachix
+            expected: 1.11.1
+          - case: cachix on PATH
+            preinstall: nix-env --quiet -iA cachix -f https://cachix.org/api/v1/install/1.11.1
+            expected: 1.11.1
+          - os: macos-15-intel
+            case: default
+            # Nix 2.36 dropped the binary distribution for Intel macOS.
+            nixInstallUrl: https://releases.nixos.org/nix/nix-2.35.6/install
+            expected: 1.11.1
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          install_url: ${{ matrix.nixInstallUrl }}
+      - name: Install Cachix before the action
+        if: matrix.preinstall
+        run: ${{ matrix.preinstall }}
+      - uses: ./
+        with:
+          name: cachix-action
+          skipPush: true
+          skipAddingSubstituter: true
+          cachixVersion: ${{ matrix.cachixVersion }}
+          installCommand: ${{ matrix.installCommand }}
+          cachixBin: ${{ matrix.cachixBin }}
+      - name: Check the Cachix version
+        env:
+          EXPECTED: ${{ matrix.expected }}
+          CACHIX_BIN: ${{ matrix.cachixBin }}
+        run: |
+          case "$EXPECTED" in
+            pinned) expected=$(jq -r .version cachix-version.json) ;;
+            latest) expected=$(.github/scripts/latest-cachix-version.sh) ;;
+            *) expected=$EXPECTED ;;
+          esac
+          actual=$("${CACHIX_BIN:-cachix}" --version)
+          echo "Expected: cachix $expected, got: $actual"
+          [ "$actual" = "cachix $expected" ]
+          if [ -n "$CACHIX_BIN" ] && command -v cachix; then
+            echo "::error::The action installed Cachix, but cachixBin is set."
+            exit 1
+          fi
