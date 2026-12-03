@@ -17,7 +17,7 @@ Follow the long-form tutorial on [Continuous Integration with GitHub Actions](ht
 ### Read-only cache
 
 ```yaml
-- uses: cachix/cachix-action@v17
+- uses: cachix/cachix-action@v18
   with:
     name: mycache
 ```
@@ -25,7 +25,7 @@ Follow the long-form tutorial on [Continuous Integration with GitHub Actions](ht
 ### Push to a cache with an auth token
 
 ```yaml
-- uses: cachix/cachix-action@v17
+- uses: cachix/cachix-action@v18
   with:
     name: mycache
     authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
@@ -34,7 +34,7 @@ Follow the long-form tutorial on [Continuous Integration with GitHub Actions](ht
 ### Push to a cache with a signing key
 
 ```yaml
-- uses: cachix/cachix-action@v17
+- uses: cachix/cachix-action@v18
   with:
     name: mycache
     authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
@@ -82,7 +82,7 @@ Follow the long-form tutorial on [Continuous Integration with GitHub Actions](ht
 By default, the action installs the Cachix CLI version pinned in [cachix-version.json](./cachix-version.json).
 
 ```yaml
-- uses: cachix/cachix-action@v17
+- uses: cachix/cachix-action@v18
   with:
     name: mycache
 ```
@@ -98,7 +98,7 @@ If `cachix` is already on `PATH`, the action uses it instead of installing the d
 Set `cachixVersion` to the version that you want.
 
 ```yaml
-- uses: cachix/cachix-action@v17
+- uses: cachix/cachix-action@v18
   with:
     name: mycache
     cachixVersion: 1.14.0
@@ -107,7 +107,7 @@ Set `cachixVersion` to the version that you want.
 Set `cachixVersion` to `latest` to install the latest release.
 
 ```yaml
-- uses: cachix/cachix-action@v17
+- uses: cachix/cachix-action@v18
   with:
     name: mycache
     cachixVersion: latest
@@ -118,7 +118,7 @@ Set `cachixVersion` to `latest` to install the latest release.
 Set `installCommand` to a shell command that puts `cachix` on `PATH`.
 
 ```yaml
-- uses: cachix/cachix-action@v17
+- uses: cachix/cachix-action@v18
   with:
     name: mycache
     installCommand: nix profile install nixpkgs#cachix
@@ -130,7 +130,7 @@ Set `cachixBin` to the path of the binary.
 The action then uses that binary instead of installing its own.
 
 ```yaml
-- uses: cachix/cachix-action@v17
+- uses: cachix/cachix-action@v18
   with:
     name: mycache
     cachixBin: /path/to/cachix
