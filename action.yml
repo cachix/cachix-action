@@ -36,7 +36,7 @@ inputs:
   cachixArgs:
     description: "Additional command-line arguments to pass to Cachix commands. In store scan mode, defaults to -j8"
   cachixVersion:
-    description: "Version of the Cachix CLI to install. Defaults to the pinned version"
+    description: "Version of the Cachix CLI to install, for example 1.15.0, or latest. Defaults to the version pinned by this release of the action"
   cachixBin:
     description: "Custom path to the Cachix binary if not using the default installation"
   installCommand:

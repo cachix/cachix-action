@@ -93,6 +93,30 @@ describe("cachixSource", () => {
     );
   });
 
+  for (const version of ["latest", "1.15.0", "1.7", "0.3.8"]) {
+    test(`cachixVersion accepts ${version}`, () => {
+      const source = parseWith({ cachixVersion: version }).cachixSource;
+      assert.equal(source.kind === "installVersion" && source.version, version);
+    });
+  }
+
+  for (const version of [
+    "Latest",
+    "v1.15.0",
+    "1",
+    "1.15.0.0",
+    "01.15.0",
+    "1.15.0-rc1",
+    "1.15.0; true",
+  ]) {
+    test(`cachixVersion rejects ${JSON.stringify(version)}`, () => {
+      assert.throws(
+        () => parseWith({ cachixVersion: version }),
+        /cachixVersion must be "latest" or a version such as 1.15.0/,
+      );
+    });
+  }
+
   test("cachixBin", () => {
     assert.deepEqual(parseWith({ cachixBin: "/bin/cachix" }).cachixSource, {
       kind: "bin",

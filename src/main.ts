@@ -143,7 +143,10 @@ async function installCachix(installCommand: string): Promise<string> {
 }
 
 function nixEnvInstallCommand(version: string, installHost: string): string {
-  const installUrl = `${installHost}/api/v1/install/${version}`;
+  const installUrl =
+    version === "latest"
+      ? `${installHost}/api/v1/install`
+      : `${installHost}/api/v1/install/${version}`;
   return `nix-env --quiet -j8 -iA cachix -f ${installUrl}`;
 }
 

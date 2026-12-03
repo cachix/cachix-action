@@ -69,13 +69,13 @@ Follow the long-form tutorial on [Continuous Integration with GitHub Actions](ht
 
 ### Advanced Options
 
-| Input                   | Description                                                                                         | Required | Default |
-| ----------------------- | --------------------------------------------------------------------------------------------------- | -------- | ------- |
-| `skipAddingSubstituter` | Set to `true` to skip adding the cache as a Nix substituter                                         |          | `false` |
-| `cachixArgs`            | Additional command-line arguments to pass to Cachix commands. In store scan mode, defaults to `-j8` |          |         |
-| `cachixVersion`         | Version of the Cachix CLI to install. Defaults to the pinned version                                |          |         |
-| `cachixBin`             | Custom path to the Cachix binary if not using the default installation                              |          |         |
-| `installCommand`        | Custom command to install Cachix instead of the default installation method                         |          |         |
+| Input                   | Description                                                                                                                           | Required | Default |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------- |
+| `skipAddingSubstituter` | Set to `true` to skip adding the cache as a Nix substituter                                                                           |          | `false` |
+| `cachixArgs`            | Additional command-line arguments to pass to Cachix commands. In store scan mode, defaults to `-j8`                                   |          |         |
+| `cachixVersion`         | Version of the Cachix CLI to install, for example `1.15.0`, or `latest`. Defaults to the version pinned by this release of the action |          |         |
+| `cachixBin`             | Custom path to the Cachix binary if not using the default installation                                                                |          |         |
+| `installCommand`        | Custom command to install Cachix instead of the default installation method                                                           |          |         |
 
 ### Cachix CLI version
 
@@ -102,6 +102,15 @@ Set `cachixVersion` to the version that you want.
   with:
     name: mycache
     cachixVersion: 1.14.0
+```
+
+Set `cachixVersion` to `latest` to install the latest release.
+
+```yaml
+- uses: cachix/cachix-action@v17
+  with:
+    name: mycache
+    cachixVersion: latest
 ```
 
 #### Install with your own command
